@@ -4,11 +4,6 @@
 
 namespace panlid2 {
 
-Drawable::Drawable() {
-    // todo onload somewhere async
-    OnLoad();
-}
-
 void Drawable::Update() {
     OnUpdate();
 
@@ -20,19 +15,19 @@ void Drawable::Update() {
 std::vector<DrawInfo> Drawable::Draw() {
     std::vector<DrawInfo> ret;
 
-    for (auto& child : children_) {
-        auto res = child->OnDraw();
-        if (res) {
-            ret.push_back(*res);
-        }
-    }
-
     auto res = OnDraw();
     if (res) {
         ret.push_back(*res);
     }
 
+    for (auto& child : children_) {
+        auto res = child->Draw();
+        ret.append_range(res);
+    }
+
     return ret;
 }
+
+void Drawable::Load() { OnLoad(); }
 
 } // namespace panlid2
