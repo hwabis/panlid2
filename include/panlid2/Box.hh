@@ -1,11 +1,14 @@
 #pragma once
 
+#include "panlid2/DrawInfo.hh"
 #include "panlid2/Drawable.hh"
+#include <optional>
 
 namespace panlid2 {
 
 class Box : public Drawable {
-    // todo no idea what to override lol.. check o!f
+  protected:
+    std::optional<DrawInfo> OnDraw() override;
 };
 
 } // namespace panlid2

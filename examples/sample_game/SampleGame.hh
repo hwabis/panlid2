@@ -1,11 +1,11 @@
 #pragma once
 
+#include "panlid2/Drawable.hh"
 #include <panlid2/Box.hh>
-#include <panlid2/Game.hh>
 
 using namespace panlid2;
 
-class SampleGameGame : public Game {
+class SampleGame : public Drawable {
   protected:
     void OnLoad() override { box_ = Add<Box>(); }
 

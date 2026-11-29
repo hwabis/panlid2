@@ -1,3 +1,4 @@
+#include "SampleGame.hh"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -78,7 +79,11 @@ int main(int argc, char** argv) {
     long frames = 0;
     double worst = 0.0;
 
+    SampleGame game; // todo this can live on a different thread. Update and Draw stuff
+
     while (running && ms(begin, Clock::now()) < seconds * 1000.0) {
+        game.Update();
+
         SDL_Event event;
 
         while (SDL_PollEvent(&event)) {
@@ -106,6 +111,8 @@ int main(int argc, char** argv) {
             target.store_op = SDL_GPU_STOREOP_STORE;
 
             SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &target, 1, nullptr);
+            auto info = game.Draw();
+            // todo use all this somehow?
             SDL_EndGPURenderPass(pass);
         }
 

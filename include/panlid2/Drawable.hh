@@ -1,14 +1,21 @@
 #pragma once
 
+#include "panlid2/DrawInfo.hh"
 #include <concepts>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace panlid2 {
 
 class Drawable {
   public:
+    Drawable();
     virtual ~Drawable() = default;
+
+    // todo private these, friend to host
+    void Update();
+    std::vector<DrawInfo> Draw();
 
     template <std::derived_from<Drawable> T, typename... Args> T* Add(Args&&... args) {
         return Add(std::make_unique<T>(std::forward<Args>(args)...));
@@ -22,13 +29,10 @@ class Drawable {
   protected:
     virtual void OnLoad() {}
     virtual void OnUpdate() {}
-    // todo OnDraw, OnEvent (OnInput?)
+    virtual std::optional<DrawInfo> OnDraw() { return std::nullopt; };
+    // todo OnEvent (OnInput?)
 
   private:
-    friend class Game;
-
-    void update();
-
     std::vector<std::unique_ptr<Drawable>> children_;
 };
 
