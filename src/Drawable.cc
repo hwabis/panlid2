@@ -28,6 +28,4 @@ std::vector<DrawInfo> Drawable::Draw() {
     return ret;
 }
 
-void Drawable::Load() { OnLoad(); }
-
 } // namespace panlid2

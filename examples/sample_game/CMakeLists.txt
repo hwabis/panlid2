@@ -1,5 +1,5 @@
-add_executable(sample
+add_executable(sample_game
   Main.cc
 )
 
-target_link_libraries(sample PRIVATE panlid2)
+target_link_libraries(sample_game PRIVATE panlid2)

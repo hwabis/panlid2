@@ -85,6 +85,11 @@ int main(int argc, char** argv) {
     while (running && ms(begin, Clock::now()) < seconds * 1000.0) {
         game.Update();
         auto info = game.Draw();
+        static bool printed = false;
+        if (!printed) {
+            std::println("info size {}", info.size());
+            printed = true;
+        }
 
         SDL_Event event;
 

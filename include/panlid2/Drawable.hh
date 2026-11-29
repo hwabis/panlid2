@@ -15,13 +15,16 @@ class Drawable {
     // todo private these, friend to host
     void Update();
     std::vector<DrawInfo> Draw();
-    // todo remove this (OnLoad should be called somewhere else)
-    void Load();
+    // todo remove
+    void Load() { OnLoad(); }
 
     template <std::derived_from<Drawable> T, typename... Args> T* Add(Args&&... args) {
         return Add(std::make_unique<T>(std::forward<Args>(args)...));
     }
     template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> drawable) {
+        // todo remove (to somewhere async)
+        drawable->OnLoad();
+
         auto* ret = drawable.get();
         children_.push_back(std::move(drawable));
         return ret;
