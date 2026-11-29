@@ -1,5 +1,7 @@
 add_library(panlid2
-  hi.cc
+  Box.cc
+  Drawable.cc
+  Game.cc
 )
 
 target_compile_definitions(panlid2 PUBLIC GLM_ENABLE_EXPERIMENTAL)

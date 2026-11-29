@@ -1,1 +1,1 @@
-add_subdirectory(sample)
+add_subdirectory(sample_game)
