@@ -9,6 +9,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -145,6 +146,39 @@ int main(int argc, char** argv) {
     SDL_ReleaseGPUShader(device, vert);
     SDL_ReleaseGPUShader(device, frag);
 
+    std::array<float, 6> vertices = {0.0F, 0.5F, 0.5F, -0.5F, -0.5F, -0.5F};
+
+    SDL_GPUBufferCreateInfo gpuBufferInfo{
+        .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+        .size = sizeof(vertices),
+    };
+    auto* vertexBuffer = SDL_CreateGPUBuffer(device, &gpuBufferInfo);
+
+    SDL_GPUTransferBufferCreateInfo transferInfo{
+        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+        .size = sizeof(vertices),
+    };
+    auto* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
+
+    void* mapped = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
+    std::memcpy(mapped, vertices.data(), sizeof(vertices));
+    SDL_UnmapGPUTransferBuffer(device, transferBuffer);
+
+    SDL_GPUTransferBufferLocation src{
+        .transfer_buffer = transferBuffer,
+    };
+    SDL_GPUBufferRegion dst{
+        .buffer = vertexBuffer,
+        .size = sizeof(vertices),
+    };
+
+    SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
+    auto* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
+    SDL_UploadToGPUBuffer(copyPass, &src, &dst, false);
+    SDL_EndGPUCopyPass(copyPass);
+    SDL_SubmitGPUCommandBuffer(commandBuffer);
+    SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+
     while (running && ms(begin, Clock::now()) < seconds * 1000.0) {
         game.Update();
         auto info = game.Draw();
@@ -181,7 +215,14 @@ int main(int argc, char** argv) {
             target.store_op = SDL_GPU_STOREOP_STORE;
 
             SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &target, 1, nullptr);
-            // todo info somehow?
+
+            SDL_BindGPUGraphicsPipeline(pass, pipeline);
+            SDL_GPUBufferBinding vertexBinding{
+                .buffer = vertexBuffer,
+            };
+            SDL_BindGPUVertexBuffers(pass, 0, &vertexBinding, 1);
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+
             SDL_EndGPURenderPass(pass);
         }
 
@@ -206,6 +247,7 @@ int main(int argc, char** argv) {
     SDL_WaitForGPUIdle(device);
     SDL_ReleaseWindowFromGPUDevice(device, window);
     SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
+    SDL_ReleaseGPUBuffer(device, vertexBuffer);
 
     SDL_DestroyGPUDevice(device);
     SDL_DestroyWindow(window);
