@@ -4,6 +4,7 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
@@ -15,6 +16,7 @@
 #include <cstring>
 #include <print>
 #include <ratio>
+#include <string>
 #include <vector>
 
 struct SlowFrame {
@@ -29,7 +31,7 @@ int main(int argc, char** argv) {
         return std::chrono::duration<double, std::milli>(b - a).count();
     };
 
-    const char* driver = argc > 1 && std::strcmp(argv[1], "default") != 0 ? argv[1] : nullptr;
+    const char* driver = "vulkan";
     const char* modeName = argc > 2 ? argv[2] : "vsync";
     const int framesInFlight = argc > 3 ? std::atoi(argv[3]) : 2;
     const double seconds = argc > 4 ? std::atof(argv[4]) : 30.0;
@@ -81,6 +83,67 @@ int main(int argc, char** argv) {
 
     SampleGame game; // todo this can live on a different thread. Update and Draw stuff
     game.Load();
+
+    auto loadShader = [&](std::string filePath, bool isVert /*else is frag*/) {
+        size_t codeSize = 0;
+        void* code = SDL_LoadFile(filePath.c_str(), &codeSize);
+        if (!code) {
+            std::println("Failed to load shader file {}: {}", filePath, SDL_GetError());
+        }
+
+        SDL_GPUShaderCreateInfo shaderInfo{
+            .code_size = codeSize,
+            .code = static_cast<const Uint8*>(code),
+            .entrypoint = isVert ? "VertMain" : "FragMain",
+            .format = SDL_GPU_SHADERFORMAT_SPIRV,
+            .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
+            // .num_uniform_buffers = isVert ? 1 : 0,
+        };
+
+        SDL_GPUShader* shader = SDL_CreateGPUShader(device, &shaderInfo);
+        SDL_free(code);
+
+        if (!shader) {
+            std::println("Failed to load {} shader file: {}", isVert ? "Vert" : "Frag",
+                         SDL_GetError());
+        }
+
+        return shader;
+    };
+    auto* vert = loadShader("./Passthrough.spv", true);
+    auto* frag = loadShader("./Passthrough.spv", false);
+
+    SDL_GPUVertexBufferDescription vertexDesc{
+        .pitch = sizeof(float) * 2,
+        .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
+    };
+    SDL_GPUVertexAttribute vertexAttr{
+        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
+    };
+    SDL_GPUColorTargetDescription colorTarget{
+        .format = SDL_GetGPUSwapchainTextureFormat(device, window),
+    };
+    SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{
+        .vertex_shader = vert,
+        .fragment_shader = frag,
+        .vertex_input_state{
+            .vertex_buffer_descriptions = &vertexDesc,
+            .num_vertex_buffers = 1,
+            .vertex_attributes = &vertexAttr,
+            .num_vertex_attributes = 1,
+        },
+        .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+        .target_info{
+            .color_target_descriptions = &colorTarget,
+            .num_color_targets = 1,
+        },
+    };
+    auto* pipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
+    if (pipeline == nullptr) {
+        std::println("Failed to create graphics pipeline: {}", SDL_GetError());
+    }
+    SDL_ReleaseGPUShader(device, vert);
+    SDL_ReleaseGPUShader(device, frag);
 
     while (running && ms(begin, Clock::now()) < seconds * 1000.0) {
         game.Update();
@@ -142,6 +205,8 @@ int main(int argc, char** argv) {
 
     SDL_WaitForGPUIdle(device);
     SDL_ReleaseWindowFromGPUDevice(device, window);
+    SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
+
     SDL_DestroyGPUDevice(device);
     SDL_DestroyWindow(window);
     SDL_Quit();

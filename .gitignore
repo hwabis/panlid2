@@ -2,3 +2,4 @@
 .vscode
 __cmake_systeminformation
 build
+*.spv
