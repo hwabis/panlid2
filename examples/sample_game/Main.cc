@@ -9,7 +9,6 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -146,38 +145,27 @@ int main(int argc, char** argv) {
     SDL_ReleaseGPUShader(device, vert);
     SDL_ReleaseGPUShader(device, frag);
 
-    std::array<float, 6> vertices = {0.0F, 0.5F, 0.5F, -0.5F, -0.5F, -0.5F};
+    constexpr int kVertexArraySize = 1024;
 
     SDL_GPUBufferCreateInfo gpuBufferInfo{
         .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-        .size = sizeof(vertices),
+        .size = kVertexArraySize,
     };
     auto* vertexBuffer = SDL_CreateGPUBuffer(device, &gpuBufferInfo);
 
     SDL_GPUTransferBufferCreateInfo transferInfo{
         .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-        .size = sizeof(vertices),
+        .size = kVertexArraySize,
     };
     auto* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
-
-    void* mapped = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
-    std::memcpy(mapped, vertices.data(), sizeof(vertices));
-    SDL_UnmapGPUTransferBuffer(device, transferBuffer);
 
     SDL_GPUTransferBufferLocation src{
         .transfer_buffer = transferBuffer,
     };
     SDL_GPUBufferRegion dst{
         .buffer = vertexBuffer,
-        .size = sizeof(vertices),
+        .size = kVertexArraySize,
     };
-
-    SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
-    auto* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
-    SDL_UploadToGPUBuffer(copyPass, &src, &dst, false);
-    SDL_EndGPUCopyPass(copyPass);
-    SDL_SubmitGPUCommandBuffer(commandBuffer);
-    SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
 
     while (running && ms(begin, Clock::now()) < seconds * 1000.0) {
         game.Update();
@@ -202,7 +190,9 @@ int main(int argc, char** argv) {
 
         SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
         SDL_GPUTexture* texture = nullptr;
-        SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &texture, nullptr, nullptr);
+        Uint32 w;
+        Uint32 h;
+        SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &texture, &w, &h);
         const double acquire = ms(start, Clock::now());
 
         if (texture != nullptr) {
@@ -216,12 +206,39 @@ int main(int argc, char** argv) {
 
             SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &target, 1, nullptr);
 
+            std::vector<glm::vec2> vertices; // pixel space
+            vertices.reserve(info.size() * 6);
+            for (const auto& drawInfo : info) {
+                // for now we can assume DrawInfo is a box
+                // todo do this clip stuff in shader
+                glm::vec2 posClip{drawInfo.Position.x / static_cast<float>(w) * 2 - 1,
+                                  1 - drawInfo.Position.y / static_cast<float>(h) * 2};
+                float widthClip = drawInfo.Width / static_cast<float>(w);
+                float heightClip = drawInfo.Height / static_cast<float>(h);
+
+                vertices.push_back(posClip);
+                vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
+                vertices.push_back(posClip + glm::vec2{0, heightClip});
+                vertices.push_back(posClip);
+                vertices.push_back(posClip + glm::vec2{widthClip, 0});
+                vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
+            }
+            void* mapped = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
+            std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
+            SDL_UnmapGPUTransferBuffer(device, transferBuffer);
+
+            SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
+            auto* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
+            SDL_UploadToGPUBuffer(copyPass, &src, &dst, false);
+            SDL_EndGPUCopyPass(copyPass);
+            SDL_SubmitGPUCommandBuffer(commandBuffer);
+
             SDL_BindGPUGraphicsPipeline(pass, pipeline);
             SDL_GPUBufferBinding vertexBinding{
                 .buffer = vertexBuffer,
             };
             SDL_BindGPUVertexBuffers(pass, 0, &vertexBinding, 1);
-            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            SDL_DrawGPUPrimitives(pass, info.size() * 6, 1, 0, 0);
 
             SDL_EndGPURenderPass(pass);
         }
@@ -248,6 +265,7 @@ int main(int argc, char** argv) {
     SDL_ReleaseWindowFromGPUDevice(device, window);
     SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
     SDL_ReleaseGPUBuffer(device, vertexBuffer);
+    SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
 
     SDL_DestroyGPUDevice(device);
     SDL_DestroyWindow(window);
