@@ -208,13 +208,19 @@ int main(int argc, char** argv) {
 
             std::vector<glm::vec2> vertices; // pixel space
             vertices.reserve(info.size() * 6);
+            int byteCount = 0;
             for (const auto& drawInfo : info) {
+                if (byteCount > kVertexArraySize - (6 * sizeof(glm::vec2))) {
+                    std::println("too many drawInfo. not drawing the rest");
+                    break;
+                }
+                byteCount += 6 * sizeof(glm::vec2);
                 // for now we can assume DrawInfo is a box
                 // todo do this clip stuff in shader
                 glm::vec2 posClip{drawInfo.Position.x / static_cast<float>(w) * 2 - 1,
                                   1 - drawInfo.Position.y / static_cast<float>(h) * 2};
-                float widthClip = drawInfo.Width / static_cast<float>(w);
-                float heightClip = drawInfo.Height / static_cast<float>(h);
+                float widthClip = drawInfo.Width / static_cast<float>(w) * 2;
+                float heightClip = -drawInfo.Height / static_cast<float>(h) * 2;
 
                 vertices.push_back(posClip);
                 vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
@@ -223,7 +229,7 @@ int main(int argc, char** argv) {
                 vertices.push_back(posClip + glm::vec2{widthClip, 0});
                 vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
             }
-            void* mapped = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
+            void* mapped = SDL_MapGPUTransferBuffer(device, transferBuffer, true);
             std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
             SDL_UnmapGPUTransferBuffer(device, transferBuffer);
 
