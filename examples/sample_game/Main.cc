@@ -1,4 +1,5 @@
 #include "SampleGame.hh"
+#include "panlid2/SdlHandles.hh"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -15,7 +16,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <print>
-#include <ratio>
 #include <string>
 #include <vector>
 
@@ -44,17 +44,22 @@ int main(int argc, char** argv) {
         presentMode = SDL_GPU_PRESENTMODE_IMMEDIATE;
     }
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    SdlContext sdl{SDL_INIT_VIDEO};
+    if (!sdl) {
         std::println(stderr, "{}", SDL_GetError());
         return 1;
     }
 
-    SDL_Window* window = SDL_CreateWindow("bare loop", 800, 600, 0);
-    SDL_GPUDevice* device = SDL_CreateGPUDevice(
-        SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL, true,
-        driver);
+    SdlWindowHandle window{SDL_CreateWindow("bare loop", 800, 600, 0)};
+    SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, driver)};
 
-    if (window == nullptr || device == nullptr || !SDL_ClaimWindowForGPUDevice(device, window)) {
+    if (window == nullptr || device == nullptr) {
+        std::println(stderr, "{}", SDL_GetError());
+        return 1;
+    }
+
+    SdlGpuDeviceWindowClaim windowClaim{device, window};
+    if (!windowClaim) {
         std::println(stderr, "{}", SDL_GetError());
         return 1;
     }
@@ -100,7 +105,7 @@ int main(int argc, char** argv) {
             // .num_uniform_buffers = isVert ? 1 : 0,
         };
 
-        SDL_GPUShader* shader = SDL_CreateGPUShader(device, &shaderInfo);
+        SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
         SDL_free(code);
 
         if (!shader) {
@@ -110,8 +115,8 @@ int main(int argc, char** argv) {
 
         return shader;
     };
-    auto* vert = loadShader("./Passthrough.spv", true);
-    auto* frag = loadShader("./Passthrough.spv", false);
+    auto vert = loadShader("./Passthrough.spv", true);
+    auto frag = loadShader("./Passthrough.spv", false);
 
     SDL_GPUVertexBufferDescription vertexDesc{
         .pitch = sizeof(float) * 2,
@@ -138,12 +143,11 @@ int main(int argc, char** argv) {
             .num_color_targets = 1,
         },
     };
-    auto* pipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
+    SdlGpuGraphicsPipelineHandle pipeline{device,
+                                          SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo)};
     if (pipeline == nullptr) {
         std::println("Failed to create graphics pipeline: {}", SDL_GetError());
     }
-    SDL_ReleaseGPUShader(device, vert);
-    SDL_ReleaseGPUShader(device, frag);
 
     constexpr int kVertexArraySize = 1024;
 
@@ -151,13 +155,14 @@ int main(int argc, char** argv) {
         .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
         .size = kVertexArraySize,
     };
-    auto* vertexBuffer = SDL_CreateGPUBuffer(device, &gpuBufferInfo);
+    SdlGpuBufferHandle vertexBuffer{device, SDL_CreateGPUBuffer(device, &gpuBufferInfo)};
 
     SDL_GPUTransferBufferCreateInfo transferInfo{
         .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
         .size = kVertexArraySize,
     };
-    auto* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
+    SdlGpuTransferBufferHandle transferBuffer{device,
+                                              SDL_CreateGPUTransferBuffer(device, &transferInfo)};
 
     SDL_GPUTransferBufferLocation src{
         .transfer_buffer = transferBuffer,
@@ -268,13 +273,5 @@ int main(int argc, char** argv) {
     std::println("{} frames, {} slow, worst gap {:.1f} ms", frames, slow.size(), worst);
 
     SDL_WaitForGPUIdle(device);
-    SDL_ReleaseWindowFromGPUDevice(device, window);
-    SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
-    SDL_ReleaseGPUBuffer(device, vertexBuffer);
-    SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
-
-    SDL_DestroyGPUDevice(device);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
     return 0;
 }
