@@ -235,7 +235,7 @@ int main(int argc, char** argv) {
 
             SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
             auto* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
-            SDL_UploadToGPUBuffer(copyPass, &src, &dst, false);
+            SDL_UploadToGPUBuffer(copyPass, &src, &dst, true);
             SDL_EndGPUCopyPass(copyPass);
             SDL_SubmitGPUCommandBuffer(commandBuffer);
 
