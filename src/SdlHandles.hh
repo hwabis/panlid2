@@ -1,6 +1,3 @@
-// todo this entire file should be in src not include.
-// possible to resolve after we get the game loop out of main()
-
 #pragma once
 
 #include <SDL3/SDL.h>
@@ -20,9 +17,9 @@ class SdlContext {
     }
 
     SdlContext(const SdlContext&) = delete;
-    auto operator=(const SdlContext&) -> SdlContext& = delete;
+    SdlContext& operator=(const SdlContext&) = delete;
     SdlContext(SdlContext&&) = delete;
-    auto operator=(SdlContext&&) -> SdlContext& = delete;
+    SdlContext& operator=(SdlContext&&) = delete;
 
     explicit operator bool() const { return initialized_; }
 
@@ -32,6 +29,7 @@ class SdlContext {
 
 class SdlGpuDeviceWindowClaim {
   public:
+    SdlGpuDeviceWindowClaim() = default;
     SdlGpuDeviceWindowClaim(SDL_GPUDevice* device, SDL_Window* window)
         : initialized_(SDL_ClaimWindowForGPUDevice(device, window)), device_(device),
           window_(window) {}
@@ -42,20 +40,37 @@ class SdlGpuDeviceWindowClaim {
     }
 
     SdlGpuDeviceWindowClaim(const SdlGpuDeviceWindowClaim&) = delete;
-    auto operator=(const SdlGpuDeviceWindowClaim&) -> SdlGpuDeviceWindowClaim& = delete;
+    SdlGpuDeviceWindowClaim& operator=(const SdlGpuDeviceWindowClaim&) = delete;
     SdlGpuDeviceWindowClaim(SdlGpuDeviceWindowClaim&&) = delete;
-    auto operator=(SdlGpuDeviceWindowClaim&&) -> SdlGpuDeviceWindowClaim& = delete;
+    SdlGpuDeviceWindowClaim& operator=(SdlGpuDeviceWindowClaim&&) = delete;
+
+    bool Reset(SDL_GPUDevice* device = nullptr, SDL_Window* window = nullptr) {
+        if (initialized_) {
+            SDL_ReleaseWindowFromGPUDevice(device_, window_);
+            initialized_ = false;
+        }
+
+        device_ = device;
+        window_ = window;
+
+        if (device_ != nullptr && window_ != nullptr) {
+            initialized_ = SDL_ClaimWindowForGPUDevice(device_, window_);
+        }
+
+        return initialized_;
+    }
 
     explicit operator bool() const { return initialized_; }
 
   private:
     bool initialized_ = false;
-    SDL_GPUDevice* device_;
-    SDL_Window* window_;
+    SDL_GPUDevice* device_ = nullptr;
+    SDL_Window* window_ = nullptr;
 };
 
 template <typename T, auto DestroyFunc> class SdlHandle {
   public:
+    SdlHandle() = default;
     explicit SdlHandle(T* handle) : handle_(handle) {}
     ~SdlHandle() { Reset(); }
 
@@ -88,6 +103,7 @@ using SdlGpuDeviceHandle = SdlHandle<SDL_GPUDevice, SDL_DestroyGPUDevice>;
 
 template <typename T, auto ReleaseFunc> class SdlGpuHandle {
   public:
+    SdlGpuHandle() = default;
     SdlGpuHandle(SDL_GPUDevice* device, T* handle) noexcept : device_(device), handle_(handle) {}
     ~SdlGpuHandle() { Reset(); }
 

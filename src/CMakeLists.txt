@@ -2,6 +2,7 @@ add_library(panlid2
   Box.cc
   Drawable.cc
   GameHost.cc
+  Renderer.cc
 )
 
 target_compile_definitions(panlid2 PUBLIC GLM_ENABLE_EXPERIMENTAL)

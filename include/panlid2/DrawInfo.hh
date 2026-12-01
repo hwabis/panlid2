@@ -5,7 +5,7 @@
 namespace panlid2 {
 
 struct DrawInfo {
-    // todo anchors and stuff... for now for a box this means top left corner
+    // Top left corner of rectangle
     glm::vec2 Position;
     float Width;
     float Height;
