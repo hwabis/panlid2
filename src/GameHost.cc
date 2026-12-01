@@ -55,7 +55,8 @@ void GameHost::Run(std::unique_ptr<Drawable> game) const {
         return;
     }
 
-    SdlWindowHandle window{SDL_CreateWindow("bare loop", 800, 600, 0)};
+    SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.WindowWidth,
+                                            config_.WindowHeight, 0)};
     SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan")};
     if (window == nullptr || device == nullptr) {
         std::println(stderr, "{}", SDL_GetError());
@@ -70,13 +71,13 @@ void GameHost::Run(std::unique_ptr<Drawable> game) const {
 
     SDL_GPUPresentMode presentMode;
     switch (config_.PresentMode) {
-    case GameHostConfig::PresentMode::VSync:
+    case SwapchainPresentMode::VSync:
         presentMode = SDL_GPU_PRESENTMODE_VSYNC;
         break;
-    case GameHostConfig::PresentMode::Immediate:
+    case SwapchainPresentMode::Immediate:
         presentMode = SDL_GPU_PRESENTMODE_IMMEDIATE;
         break;
-    case GameHostConfig::PresentMode::Mailbox:
+    case SwapchainPresentMode::Mailbox:
         presentMode = SDL_GPU_PRESENTMODE_MAILBOX;
         break;
     }
@@ -93,7 +94,7 @@ void GameHost::Run(std::unique_ptr<Drawable> game) const {
     std::println("starting. display {:.2f} Hz", display != nullptr ? display->refresh_rate : 0.0F);
 
     // todo load async? do it on the game thread?
-    game->load();
+    game->OnLoad();
 
     SdlGpuShaderHandle vert = LoadShader(device, "./Passthrough.spv", true);
     SdlGpuShaderHandle frag = LoadShader(device, "./Passthrough.spv", false);
@@ -223,7 +224,7 @@ void GameHost::Run(std::unique_ptr<Drawable> game) const {
                 .buffer = vertexBuffer,
             };
             SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
-            SDL_DrawGPUPrimitives(renderPass, info.size() * 6, 1, 0, 0);
+            SDL_DrawGPUPrimitives(renderPass, vertices.size() * 6, 1, 0, 0);
 
             SDL_EndGPURenderPass(renderPass);
         }
