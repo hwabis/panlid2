@@ -1,17 +1,36 @@
+[[vk::binding(0, 1)]]
+cbuffer ViewUniforms
+{
+    float2 WindowSize;
+};
+
 struct VSInput
 {
-    float2 pos : POS;
+    float2 Position : POS;
+    float4 ColorRgba : COLOR_RGBA;
     // todo use rectangle pos, size, rot
 };
 
-[shader("vertex")]
-float4 VertMain(VSInput input) : SV_POSITION
+struct VSOutput
 {
-    return float4(input.pos, 0.0, 1.0);
+    float4 Position : SV_Position;
+    float4 ColorRgba : COLOR_RGBA;
+};
+
+[shader("vertex")]
+VSOutput VertMain(VSInput input)
+{
+    float2 ndc = (input.Position / WindowSize) * 2.0 - 1.0;
+    ndc.y = -ndc.y;
+
+    VSOutput output;
+    output.Position = float4(ndc, 0.0, 1.0);
+    output.ColorRgba = input.ColorRgba;
+    return output;
 }
 
 [shader("fragment")]
-float4 FragMain() : SV_TARGET
+float4 FragMain(VSOutput input) : SV_TARGET
 {
-    return float4(1.0, 0.0, 0.0, 1.0);
+    return input.ColorRgba;
 }

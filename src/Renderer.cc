@@ -2,11 +2,14 @@
 #include "SdlHandles.hh"
 #include "panlid2/Configs.hh"
 #include "panlid2/DrawInfo.hh"
+#include "vertices/Passthrough.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
+#include <array>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <print>
@@ -36,7 +39,8 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, std::string filePath,
         .entrypoint = isVert ? "VertMain" : "FragMain",
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
-        // .num_uniform_buffers = isVert ? 1 : 0,
+        // todo any way to keep this in sync...?
+        .num_uniform_buffers = static_cast<Uint32>(isVert ? 1 : 0),
     };
 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
@@ -92,14 +96,8 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
     SdlGpuShaderHandle vert = LoadShader(device_, "./Passthrough.spv", true);
     SdlGpuShaderHandle frag = LoadShader(device_, "./Passthrough.spv", false);
 
-    // todo find way to keep a C++ struct and shader struct in sync
-    SDL_GPUVertexBufferDescription vertexDesc{
-        .pitch = sizeof(float) * 2,
-        .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
-    };
-    SDL_GPUVertexAttribute vertexAttr{
-        .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-    };
+    constexpr auto kBufferDesc = vertices::PassthroughVertex::GetBufferDesc();
+    constexpr auto kAttributes = vertices::PassthroughVertex::GetAttributes();
     SDL_GPUColorTargetDescription colorTarget{
         .format = SDL_GetGPUSwapchainTextureFormat(device_, window),
     };
@@ -107,10 +105,10 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
         .vertex_shader = vert,
         .fragment_shader = frag,
         .vertex_input_state{
-            .vertex_buffer_descriptions = &vertexDesc,
+            .vertex_buffer_descriptions = &kBufferDesc,
             .num_vertex_buffers = 1,
-            .vertex_attributes = &vertexAttr,
-            .num_vertex_attributes = 1,
+            .vertex_attributes = kAttributes.data(),
+            .num_vertex_attributes = kAttributes.size(),
         },
         .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .target_info{
@@ -164,29 +162,31 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
 
         SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &target, 1, nullptr);
 
-        std::vector<glm::vec2> vertices; // screen space
+        std::vector<vertices::PassthroughVertex> vertices;
         vertices.reserve(drawInfo.size() * 6);
         std::size_t byteCount = 0;
 
         for (const auto& info : drawInfo) {
-            if (byteCount > kVertexArraySize - (6 * sizeof(glm::vec2))) {
+            constexpr int kBytesPerDraw = sizeof(vertices::PassthroughVertex) * 6;
+
+            if (byteCount > kVertexArraySize - kBytesPerDraw) {
                 std::println("too many drawInfo. not drawing the rest");
                 break;
             }
-            byteCount += 6 * sizeof(glm::vec2);
+            byteCount += kBytesPerDraw;
 
-            // todo do this clip stuff in shader
-            glm::vec2 posClip{info.Position.x / static_cast<float>(w) * 2 - 1,
-                              1 - info.Position.y / static_cast<float>(h) * 2};
-            float widthClip = info.Width / static_cast<float>(w) * 2;
-            float heightClip = -info.Height / static_cast<float>(h) * 2;
-
-            vertices.push_back(posClip);
-            vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
-            vertices.push_back(posClip + glm::vec2{0, heightClip});
-            vertices.push_back(posClip);
-            vertices.push_back(posClip + glm::vec2{widthClip, 0});
-            vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
+            const auto tl = info.TopLeft;
+            const auto tr = tl + glm::vec2(info.Size.x, 0);
+            const auto bl = tl + glm::vec2(0, info.Size.y);
+            const auto br = tl + glm::vec2(info.Size.x, info.Size.y);
+            vertices.insert(vertices.end(), {
+                                                {.TopLeft = tl, .ColorRgba = info.ColorRgba},
+                                                {.TopLeft = br, .ColorRgba = info.ColorRgba},
+                                                {.TopLeft = bl, .ColorRgba = info.ColorRgba},
+                                                {.TopLeft = tl, .ColorRgba = info.ColorRgba},
+                                                {.TopLeft = tr, .ColorRgba = info.ColorRgba},
+                                                {.TopLeft = br, .ColorRgba = info.ColorRgba},
+                                            });
         }
 
         void* mapped = SDL_MapGPUTransferBuffer(device_, transferBuffer_, true);
@@ -211,6 +211,11 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
             .buffer = vertexBuffer_,
         };
         SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
+
+        // todo how to keep this in sync :(
+        glm::vec2 windowSize{static_cast<float>(w), static_cast<float>(h)};
+        SDL_PushGPUVertexUniformData(commandBuffer, 0, &windowSize, sizeof(windowSize));
+
         SDL_DrawGPUPrimitives(renderPass, vertices.size(), 1, 0, 0);
 
         SDL_EndGPURenderPass(renderPass);

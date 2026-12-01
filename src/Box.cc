@@ -6,9 +6,8 @@ namespace panlid2 {
 
 std::optional<DrawInfo> Box::OnDraw() {
     return DrawInfo{
-        .Position = {100, 100},
-        .Width = 200,
-        .Height = 100,
+        .TopLeft = {100, 100},
+        .Size = {200, 100},
     };
 }
 
