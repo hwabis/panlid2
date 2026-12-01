@@ -23,8 +23,6 @@ class Renderer {
     SdlGpuGraphicsPipelineHandle pipeline_;
     SdlGpuBufferHandle vertexBuffer_;
     SdlGpuTransferBufferHandle transferBuffer_;
-    SDL_GPUTransferBufferLocation srcTransfer_{};
-    SDL_GPUBufferRegion dstTransfer_{};
 };
 
 } // namespace panlid2

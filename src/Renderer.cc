@@ -1,4 +1,3 @@
-
 #include "Renderer.hh"
 #include "SdlHandles.hh"
 #include "panlid2/Configs.hh"
@@ -12,6 +11,7 @@
 #include <cstring>
 #include <print>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -27,6 +27,7 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, std::string filePath,
     void* code = SDL_LoadFile(filePath.c_str(), &codeSize);
     if (code == nullptr) {
         std::println("Failed to load shader file {}: {}", filePath, SDL_GetError());
+        throw std::runtime_error("");
     }
 
     SDL_GPUShaderCreateInfo shaderInfo{
@@ -43,6 +44,7 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, std::string filePath,
 
     if (shader == nullptr) {
         std::println("Failed to load {} shader file: {}", isVert ? "Vert" : "Frag", SDL_GetError());
+        throw std::runtime_error("");
     }
 
     return shader;
@@ -54,13 +56,13 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
     device_.Reset(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan"));
     if (device_ == nullptr) {
         std::println(stderr, "{}", SDL_GetError());
-        return;
+        throw std::runtime_error("");
     }
 
     windowClaim_.Reset(device_, window);
     if (!windowClaim_) {
         std::println(stderr, "{}", SDL_GetError());
-        return;
+        throw std::runtime_error("");
     }
 
     SDL_GPUPresentMode presentMode;
@@ -78,7 +80,7 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
 
     if (!SDL_WindowSupportsGPUPresentMode(device_, window, presentMode)) {
         std::println(stderr, "given mode not supported");
-        return;
+        throw std::runtime_error("");
     }
 
     SDL_SetGPUSwapchainParameters(device_, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, presentMode);
@@ -119,6 +121,7 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
     pipeline_.Reset(device_, SDL_CreateGPUGraphicsPipeline(device_, &pipelineInfo));
     if (pipeline_ == nullptr) {
         std::println("Failed to create graphics pipeline: {}", SDL_GetError());
+        throw std::runtime_error("");
     }
 
     SDL_GPUBufferCreateInfo gpuBufferInfo{
@@ -126,20 +129,20 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
         .size = kVertexArraySize,
     };
     vertexBuffer_.Reset(device_, SDL_CreateGPUBuffer(device_, &gpuBufferInfo));
+    if (vertexBuffer_ == nullptr) {
+        std::println("Failed to create vertex buffer: {}", SDL_GetError());
+        throw std::runtime_error("");
+    }
 
     SDL_GPUTransferBufferCreateInfo transferInfo{
         .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
         .size = kVertexArraySize,
     };
     transferBuffer_.Reset(device_, SDL_CreateGPUTransferBuffer(device_, &transferInfo));
-
-    srcTransfer_ = {
-        .transfer_buffer = transferBuffer_,
-    };
-    dstTransfer_ = {
-        .buffer = vertexBuffer_,
-        .size = kVertexArraySize,
-    };
+    if (transferBuffer_ == nullptr) {
+        std::println("Failed to create transfer buffer: {}", SDL_GetError());
+        throw std::runtime_error("");
+    }
 }
 
 Renderer::~Renderer() { SDL_WaitForGPUIdle(device_); }
@@ -165,7 +168,7 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         vertices.reserve(drawInfo.size() * 6);
         std::size_t byteCount = 0;
 
-        for (const auto& drawInfo : drawInfo) {
+        for (const auto& info : drawInfo) {
             if (byteCount > kVertexArraySize - (6 * sizeof(glm::vec2))) {
                 std::println("too many drawInfo. not drawing the rest");
                 break;
@@ -173,10 +176,10 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
             byteCount += 6 * sizeof(glm::vec2);
 
             // todo do this clip stuff in shader
-            glm::vec2 posClip{drawInfo.Position.x / static_cast<float>(w) * 2 - 1,
-                              1 - drawInfo.Position.y / static_cast<float>(h) * 2};
-            float widthClip = drawInfo.Width / static_cast<float>(w) * 2;
-            float heightClip = -drawInfo.Height / static_cast<float>(h) * 2;
+            glm::vec2 posClip{info.Position.x / static_cast<float>(w) * 2 - 1,
+                              1 - info.Position.y / static_cast<float>(h) * 2};
+            float widthClip = info.Width / static_cast<float>(w) * 2;
+            float heightClip = -info.Height / static_cast<float>(h) * 2;
 
             vertices.push_back(posClip);
             vertices.push_back(posClip + glm::vec2{widthClip, heightClip});
@@ -192,7 +195,14 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
 
         SDL_GPUCommandBuffer* copyCommandBuffer = SDL_AcquireGPUCommandBuffer(device_);
         auto* copyPass = SDL_BeginGPUCopyPass(copyCommandBuffer);
-        SDL_UploadToGPUBuffer(copyPass, &srcTransfer_, &dstTransfer_, true);
+        SDL_GPUTransferBufferLocation srcTransfer{
+            .transfer_buffer = transferBuffer_,
+        };
+        SDL_GPUBufferRegion dstTransfer{
+            .buffer = vertexBuffer_,
+            .size = kVertexArraySize,
+        };
+        SDL_UploadToGPUBuffer(copyPass, &srcTransfer, &dstTransfer, true);
         SDL_EndGPUCopyPass(copyPass);
         SDL_SubmitGPUCommandBuffer(copyCommandBuffer);
 

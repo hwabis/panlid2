@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Configs.hh"
+#include "panlid2/Configs.hh"
 #include "panlid2/Drawable.hh"
 #include <memory>
 #include <utility>
