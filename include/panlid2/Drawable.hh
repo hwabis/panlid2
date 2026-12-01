@@ -12,17 +12,11 @@ class Drawable {
   public:
     virtual ~Drawable() = default;
 
-    // todo private these, friend to host
-    void Update();
-    std::vector<DrawInfo> Draw();
-    // todo remove
-    void Load() { OnLoad(); }
-
     template <std::derived_from<Drawable> T, typename... Args> T* Add(Args&&... args) {
         return Add(std::make_unique<T>(std::forward<Args>(args)...));
     }
     template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> drawable) {
-        // todo remove (to somewhere async)
+        // todo remove (where should this be ???)
         drawable->OnLoad();
 
         auto* ret = drawable.get();
@@ -37,6 +31,11 @@ class Drawable {
     // todo OnEvent (OnInput?)
 
   private:
+    friend class GameHost;
+    void load();
+    void update();
+    std::vector<DrawInfo> draw();
+
     std::vector<std::unique_ptr<Drawable>> children_;
 };
 

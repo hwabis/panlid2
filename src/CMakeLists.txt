@@ -1,6 +1,7 @@
 add_library(panlid2
   Box.cc
   Drawable.cc
+  GameHost.cc
 )
 
 target_compile_definitions(panlid2 PUBLIC GLM_ENABLE_EXPERIMENTAL)
@@ -18,5 +19,3 @@ target_link_libraries(panlid2
     glm::glm
     magic_enum::magic_enum
 )
-
-target_compile_features(panlid2 PUBLIC cxx_std_23)

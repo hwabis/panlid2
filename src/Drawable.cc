@@ -4,15 +4,23 @@
 
 namespace panlid2 {
 
-void Drawable::Update() {
-    OnUpdate();
+void Drawable::load() {
+    OnLoad();
 
     for (auto& child : children_) {
-        child->Update();
+        child->load();
     }
 }
 
-std::vector<DrawInfo> Drawable::Draw() {
+void Drawable::update() {
+    OnUpdate();
+
+    for (auto& child : children_) {
+        child->update();
+    }
+}
+
+std::vector<DrawInfo> Drawable::draw() {
     std::vector<DrawInfo> ret;
 
     auto res = OnDraw();
@@ -21,7 +29,7 @@ std::vector<DrawInfo> Drawable::Draw() {
     }
 
     for (auto& child : children_) {
-        auto res = child->Draw();
+        auto res = child->draw();
         ret.append_range(res);
     }
 
