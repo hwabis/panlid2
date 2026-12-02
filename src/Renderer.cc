@@ -26,7 +26,7 @@ namespace panlid2 {
 
 namespace {
 
-constexpr size_t kMaxVertexBufferSize = 1024;
+constexpr size_t kMaxVertexBufferSize = 4ZU * 1024 * 1024;
 constexpr int kVerticesPerDrawInfo = 6;
 
 SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
@@ -109,6 +109,12 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
 
     for (const auto& info : drawInfo) {
         auto& vertices = ret.Vertices[info.PipeKey];
+
+        if ((vertices.size() + kVerticesPerDrawInfo) * sizeof(vertices[0]) > kMaxVertexBufferSize) {
+            std::println("This pipeline cannot fit any more vertices into the vertex buffer");
+            continue;
+        }
+
         size_t firstIndex = vertices.size();
 
         const auto tl = info.TopLeft;
@@ -257,7 +263,6 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     Uint32 h;
     SDL_WaitAndAcquireGPUSwapchainTexture(commandBuffer, window_, &texture, &w, &h);
     if (texture == nullptr) {
-        std::println("Failed to acquire swapchain texture: {}", SDL_GetError());
         SDL_SubmitGPUCommandBuffer(commandBuffer);
         return;
     }
@@ -269,9 +274,10 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
 
     for (const auto& [pipelineKey, vertices] : toDraw.Vertices) {
         GpuPipeline* pipeline = &pipelines_[pipelineKey.Key];
+        const auto byteCount = static_cast<Uint32>(vertices.size() * sizeof(vertices[0]));
 
         void* mapped = SDL_MapGPUTransferBuffer(device_, pipeline->TransferBuffer, true);
-        std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
+        std::memcpy(mapped, vertices.data(), byteCount);
         SDL_UnmapGPUTransferBuffer(device_, pipeline->TransferBuffer);
 
         SDL_GPUTransferBufferLocation srcTransfer{
@@ -279,7 +285,7 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         };
         SDL_GPUBufferRegion dstTransfer{
             .buffer = pipeline->VertexBuffer,
-            .size = kMaxVertexBufferSize,
+            .size = byteCount,
         };
 
         SDL_UploadToGPUBuffer(copyPass, &srcTransfer, &dstTransfer, true);
