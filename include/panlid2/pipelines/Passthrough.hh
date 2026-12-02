@@ -14,23 +14,21 @@ struct PassthroughVertex {
     glm::vec4 ColorRgba;
 };
 
-struct PassthroughUniform {
-    glm::vec2 WindowSize;
-};
-
-PipelineDescription GetPassthroughPipeline() {
-    return {.SpvVertFragPath = "./Passthrough.spv",
-            .SizeofVertex = sizeof(PassthroughVertex),
-            .VertexAttributes =
-                {
-                    {.Location = 0,
-                     .Format = VertexFormat::Float2,
-                     .Offset = offsetof(PassthroughVertex, TopLeft)},
-                    {.Location = 1,
-                     .Format = VertexFormat::Float4,
-                     .Offset = offsetof(PassthroughVertex, ColorRgba)},
-                },
-            .SizeofVertUniforms = {sizeof(PassthroughUniform)}};
+inline PipelineDescription GetPassthroughPipeline() {
+    // For all pipelines (not just passthrough), desc needs to stay in sync w/ slang file
+    return {
+        .SpvVertFragPath = "./Passthrough.spv",
+        .SizeofVertex = sizeof(PassthroughVertex),
+        .VertexAttributes =
+            {
+                {.Location = 0,
+                 .Format = VertexFormat::Float2,
+                 .Offset = offsetof(PassthroughVertex, TopLeft)},
+                {.Location = 1,
+                 .Format = VertexFormat::Float4,
+                 .Offset = offsetof(PassthroughVertex, ColorRgba)},
+            },
+    };
 }
 
 } // namespace panlid2::pipelines

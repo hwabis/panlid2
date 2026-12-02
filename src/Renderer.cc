@@ -1,5 +1,6 @@
 #include "Renderer.hh"
 #include "SdlHandles.hh"
+#include "ViewUniforms.hh"
 #include "panlid2/Configs.hh"
 #include "panlid2/DrawInfo.hh"
 #include "panlid2/PipelineDescription.hh"
@@ -46,8 +47,8 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
         .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
-        .num_uniform_buffers = static_cast<Uint32>(isVert ? description.SizeofVertUniforms.size()
-                                                          : description.SizeofFragUniforms.size()),
+        // convention for now... ViewUniforms at slot 0 for vert
+        .num_uniform_buffers = static_cast<Uint32>(isVert ? 1 : 0),
     };
 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
@@ -316,9 +317,11 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
             .buffer = pipeline->VertexBuffer,
         };
         SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
-        // todo sync... hmm where do we pass in uniform data
-        glm::vec2 windowSize{static_cast<float>(w), static_cast<float>(h)};
-        SDL_PushGPUVertexUniformData(commandBuffer, 0, &windowSize, sizeof(windowSize));
+
+        ViewUniforms viewUniforms{
+            .WindowSize = {w, h},
+        };
+        SDL_PushGPUVertexUniformData(commandBuffer, 0, &viewUniforms, sizeof(viewUniforms));
 
         SDL_DrawGPUPrimitives(renderPass, draw.NumVertices, 1, draw.FirstIndex, 0);
     }

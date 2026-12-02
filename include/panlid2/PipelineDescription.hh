@@ -27,8 +27,6 @@ struct PipelineDescription {
     size_t SizeofVertex;
     // todo figure out SDL_GPU_VERTEXINPUTRATE_INSTANCE
     std::vector<VertexAttribute> VertexAttributes;
-    std::vector<uint32_t> SizeofVertUniforms;
-    std::vector<uint32_t> SizeofFragUniforms;
 };
 
 } // namespace panlid2
