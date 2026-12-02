@@ -1,5 +1,6 @@
 #pragma once
 
+#include "panlid2/PipelineDescription.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
 #include <array>
@@ -7,11 +8,13 @@
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
 
-namespace panlid2::vertices {
+namespace panlid2::pipelines {
+
+// todo oop-ify all this?
 
 struct PassthroughVertex {
-    glm::vec2 TopLeft{};
-    glm::vec4 ColorRgba{};
+    glm::vec2 TopLeft;
+    glm::vec4 ColorRgba;
 
     static constexpr auto GetAttributes(Uint32 slot = 0, Uint32 baseLocation = 0) {
         return std::array<SDL_GPUVertexAttribute, 2>{
@@ -40,8 +43,25 @@ struct PassthroughVertex {
             .instance_step_rate = 0,
         };
     }
-
-    // todo figure out SDL_GPU_VERTEXINPUTRATE_INSTANCE
 };
 
-} // namespace panlid2::vertices
+struct PassthroughUniform {
+    glm::vec2 WindowSize;
+};
+
+PipelineDescription GetPassthroughPipeline() {
+    return {.SpvVertFragPath = "./Passthrough.spv",
+            .SizeofVertex = sizeof(PassthroughVertex),
+            .VertexAttributes =
+                {
+                    {.Location = 0,
+                     .Format = VertexFormat::Float2,
+                     .Offset = offsetof(PassthroughVertex, TopLeft)},
+                    {.Location = 1,
+                     .Format = VertexFormat::Float4,
+                     .Offset = offsetof(PassthroughVertex, ColorRgba)},
+                },
+            .SizeofVertUniforms = {sizeof(PassthroughUniform)}};
+}
+
+} // namespace panlid2::pipelines
