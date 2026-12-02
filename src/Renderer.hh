@@ -4,7 +4,7 @@
 #include "panlid2/Configs.hh"
 #include "panlid2/DrawInfo.hh"
 #include "panlid2/PipelineDescription.hh"
-#include "panlid2/PipelineHandle.hh"
+#include "panlid2/PipelineKey.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>
 #include <span>
@@ -24,8 +24,8 @@ class Renderer {
     Renderer(RendererConfig config, SDL_Window* window);
     ~Renderer();
 
-    PipelineHandle RegisterPipeline(const PipelineDescription& description);
-    void Render(std::span<DrawInfo> drawInfo);
+    PipelineKey RegisterPipeline(const PipelineDescription& description);
+    void Render(std::span<const DrawInfo> drawInfo);
 
   private:
     SDL_Window* window_;

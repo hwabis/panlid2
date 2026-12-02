@@ -3,7 +3,7 @@
 #include "panlid2/Configs.hh"
 #include "panlid2/DrawInfo.hh"
 #include "panlid2/PipelineDescription.hh"
-#include "panlid2/PipelineHandle.hh"
+#include "panlid2/PipelineKey.hh"
 #include "panlid2/pipelines/Passthrough.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
@@ -13,10 +13,12 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 #include <print>
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -25,6 +27,7 @@ namespace panlid2 {
 namespace {
 
 constexpr size_t kMaxVertexBufferSize = 1024;
+constexpr int kVerticesPerDrawInfo = 6;
 
 SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
                               bool isVert /*else is frag*/) {
@@ -89,6 +92,51 @@ std::vector<SDL_GPUVertexAttribute> ToSdl(const std::vector<VertexAttribute>& at
     return ret;
 }
 
+struct SingleDraw {
+    PipelineKey PipeKey;
+    size_t FirstIndex{};
+    int NumVertices{};
+};
+
+struct VerticesToDraw {
+    // todo ... how do we do like vector<sizeof(generic vertex)>
+    std::unordered_map<PipelineKey, std::vector<pipelines::PassthroughVertex>> Vertices;
+    std::vector<SingleDraw> OrderedDraws;
+};
+
+VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
+    VerticesToDraw ret;
+
+    for (const auto& info : drawInfo) {
+        auto& vertices = ret.Vertices[info.PipeKey];
+        size_t firstIndex = vertices.size();
+
+        const auto tl = info.TopLeft;
+        const auto tr = tl + glm::vec2(info.Size.x, 0);
+        const auto bl = tl + glm::vec2(0, info.Size.y);
+        const auto br = tl + glm::vec2(info.Size.x, info.Size.y);
+        vertices.insert(vertices.end(), {
+                                            {.TopLeft = tl, .ColorRgba = info.ColorRgba},
+                                            {.TopLeft = br, .ColorRgba = info.ColorRgba},
+                                            {.TopLeft = bl, .ColorRgba = info.ColorRgba},
+                                            {.TopLeft = tl, .ColorRgba = info.ColorRgba},
+                                            {.TopLeft = tr, .ColorRgba = info.ColorRgba},
+                                            {.TopLeft = br, .ColorRgba = info.ColorRgba},
+                                        });
+
+        if (ret.OrderedDraws.empty() || ret.OrderedDraws.back().PipeKey != info.PipeKey) {
+            ret.OrderedDraws.push_back({
+                .PipeKey = info.PipeKey,
+                .FirstIndex = firstIndex,
+                .NumVertices = 0,
+            });
+        }
+        ret.OrderedDraws.back().NumVertices += kVerticesPerDrawInfo;
+    }
+
+    return ret;
+}
+
 } // namespace
 
 Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) {
@@ -127,11 +175,13 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
 
     const SDL_DisplayMode* display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
     std::println("starting. display {:.2f} Hz", display != nullptr ? display->refresh_rate : 0.0F);
+
+    RegisterPipeline(pipelines::GetPassthroughPipeline());
 }
 
 Renderer::~Renderer() { SDL_WaitForGPUIdle(device_); }
 
-PipelineHandle Renderer::RegisterPipeline(const PipelineDescription& description) {
+PipelineKey Renderer::RegisterPipeline(const PipelineDescription& description) {
     SdlGpuShaderHandle vert = LoadShader(device_, description, true);
     SdlGpuShaderHandle frag = LoadShader(device_, description, false);
 
@@ -196,93 +246,78 @@ PipelineHandle Renderer::RegisterPipeline(const PipelineDescription& description
         .Desc = description,
     });
 
-    return PipelineHandle{pipelines_.size() - 1};
+    return PipelineKey{pipelines_.size() - 1};
 }
 
-void Renderer::Render(std::span<DrawInfo> drawInfo) {
+void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device_);
+
     SDL_GPUTexture* texture = nullptr;
     Uint32 w;
     Uint32 h;
     SDL_WaitAndAcquireGPUSwapchainTexture(commandBuffer, window_, &texture, &w, &h);
-
-    if (texture != nullptr) {
-        SDL_GPUColorTargetInfo target{
-            .texture = texture,
-            .clear_color = {.r = 0.5F, .g = 0.2F, .b = 0.3F, .a = 1.0F},
-            .load_op = SDL_GPU_LOADOP_CLEAR,
-            .store_op = SDL_GPU_STOREOP_STORE,
-        };
-
-        SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &target, 1, nullptr);
-
-        for (auto& info : drawInfo) {
-            if (!info.Pipeline.Key.has_value()) {
-                if (pipelines_.empty()) {
-                    RegisterPipeline(pipelines::GetPassthroughPipeline());
-                }
-                info.Pipeline.Key = 0;
-            }
-
-            const GpuPipeline* pipeline = &pipelines_.at(*info.Pipeline.Key);
-
-            // todo ... how do we do like vector<sizeof(generic vertex)> lol
-            std::vector<pipelines::PassthroughVertex> vertices;
-            vertices.reserve(drawInfo.size() * 6);
-            if (pipeline->Desc.SizeofVertex * 6 > kMaxVertexBufferSize) {
-                std::println("your single rectangle somehow does not fit in the vertex buffer");
-                break;
-            }
-
-            const auto tl = info.TopLeft;
-            const auto tr = tl + glm::vec2(info.Size.x, 0);
-            const auto bl = tl + glm::vec2(0, info.Size.y);
-            const auto br = tl + glm::vec2(info.Size.x, info.Size.y);
-            vertices.insert(vertices.end(), {
-                                                {.TopLeft = tl, .ColorRgba = info.ColorRgba},
-                                                {.TopLeft = br, .ColorRgba = info.ColorRgba},
-                                                {.TopLeft = bl, .ColorRgba = info.ColorRgba},
-                                                {.TopLeft = tl, .ColorRgba = info.ColorRgba},
-                                                {.TopLeft = tr, .ColorRgba = info.ColorRgba},
-                                                {.TopLeft = br, .ColorRgba = info.ColorRgba},
-                                            });
-
-            void* mapped = SDL_MapGPUTransferBuffer(device_, pipeline->TransferBuffer, true);
-            std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
-            SDL_UnmapGPUTransferBuffer(device_, pipeline->TransferBuffer);
-
-            SDL_GPUCommandBuffer* copyCommandBuffer = SDL_AcquireGPUCommandBuffer(device_);
-            auto* copyPass = SDL_BeginGPUCopyPass(copyCommandBuffer);
-            SDL_GPUTransferBufferLocation srcTransfer{
-                .transfer_buffer = pipeline->TransferBuffer,
-            };
-            SDL_GPUBufferRegion dstTransfer{
-                .buffer = pipeline->VertexBuffer,
-                .size = kMaxVertexBufferSize,
-            };
-
-            SDL_UploadToGPUBuffer(copyPass, &srcTransfer, &dstTransfer, true);
-            SDL_EndGPUCopyPass(copyPass);
-            SDL_SubmitGPUCommandBuffer(copyCommandBuffer);
-
-            // todo don't bind if the last render used the same one
-            // todo i think this whole section is fked we shouldn't nee dto submit gpu command
-            // buffer multiple times in this render pass right
-            SDL_BindGPUGraphicsPipeline(renderPass, pipeline->Pipeline);
-            SDL_GPUBufferBinding vertexBinding{
-                .buffer = pipeline->VertexBuffer,
-            };
-            SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
-
-            glm::vec2 windowSize{static_cast<float>(w), static_cast<float>(h)};
-            SDL_PushGPUVertexUniformData(commandBuffer, 0, &windowSize, sizeof(windowSize));
-
-            SDL_DrawGPUPrimitives(renderPass, vertices.size(), 1, 0, 0);
-        }
-
-        SDL_EndGPURenderPass(renderPass);
+    if (texture == nullptr) {
+        std::println("Failed to acquire swapchain texture: {}", SDL_GetError());
+        SDL_SubmitGPUCommandBuffer(commandBuffer);
+        return;
     }
 
+    auto toDraw = GetVerticesToDraw(drawInfo);
+
+    SDL_GPUCommandBuffer* copyCommandBuffer = SDL_AcquireGPUCommandBuffer(device_);
+    auto* copyPass = SDL_BeginGPUCopyPass(copyCommandBuffer);
+
+    for (const auto& [pipelineKey, vertices] : toDraw.Vertices) {
+        GpuPipeline* pipeline = &pipelines_[pipelineKey.Key];
+
+        void* mapped = SDL_MapGPUTransferBuffer(device_, pipeline->TransferBuffer, true);
+        std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
+        SDL_UnmapGPUTransferBuffer(device_, pipeline->TransferBuffer);
+
+        SDL_GPUTransferBufferLocation srcTransfer{
+            .transfer_buffer = pipeline->TransferBuffer,
+        };
+        SDL_GPUBufferRegion dstTransfer{
+            .buffer = pipeline->VertexBuffer,
+            .size = kMaxVertexBufferSize,
+        };
+
+        SDL_UploadToGPUBuffer(copyPass, &srcTransfer, &dstTransfer, true);
+    }
+
+    SDL_EndGPUCopyPass(copyPass);
+    SDL_SubmitGPUCommandBuffer(copyCommandBuffer);
+
+    SDL_GPUColorTargetInfo target{
+        .texture = texture,
+        .clear_color = {.r = 0.5F, .g = 0.2F, .b = 0.3F, .a = 1.0F},
+        .load_op = SDL_GPU_LOADOP_CLEAR,
+        .store_op = SDL_GPU_STOREOP_STORE,
+    };
+    SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &target, 1, nullptr);
+
+    std::optional<PipelineKey> prevPipeKey;
+
+    for (const auto& draw : toDraw.OrderedDraws) {
+        const GpuPipeline* pipeline = &pipelines_.at(draw.PipeKey.Key);
+
+        if (prevPipeKey != draw.PipeKey) {
+            SDL_BindGPUGraphicsPipeline(renderPass, pipeline->Pipeline);
+        }
+        prevPipeKey = draw.PipeKey;
+
+        SDL_GPUBufferBinding vertexBinding{
+            .buffer = pipeline->VertexBuffer,
+        };
+        SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
+        // todo sync... hmm where do we pass in uniform data
+        glm::vec2 windowSize{static_cast<float>(w), static_cast<float>(h)};
+        SDL_PushGPUVertexUniformData(commandBuffer, 0, &windowSize, sizeof(windowSize));
+
+        SDL_DrawGPUPrimitives(renderPass, draw.NumVertices, 1, draw.FirstIndex, 0);
+    }
+
+    SDL_EndGPURenderPass(renderPass);
     SDL_SubmitGPUCommandBuffer(commandBuffer);
 }
 

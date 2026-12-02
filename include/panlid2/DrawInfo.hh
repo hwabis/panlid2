@@ -1,6 +1,6 @@
 #pragma once
 
-#include "panlid2/PipelineHandle.hh"
+#include "panlid2/PipelineKey.hh"
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
 
@@ -10,7 +10,7 @@ struct DrawInfo {
     glm::vec2 TopLeft{};
     glm::vec2 Size{100.0F, 100.0F};
     glm::vec4 ColorRgba{1.0F, 1.0F, 1.0F, 1.0F};
-    PipelineHandle Pipeline;
+    PipelineKey PipeKey;
 };
 
 } // namespace panlid2

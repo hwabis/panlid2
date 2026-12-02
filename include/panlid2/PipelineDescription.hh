@@ -25,7 +25,6 @@ struct PipelineDescription {
     std::string VertFuncName = "VertMain";
     std::string FragFuncName = "FragMain";
     size_t SizeofVertex;
-    // todo is VertexDescription needed here?
     // todo figure out SDL_GPU_VERTEXINPUTRATE_INSTANCE
     std::vector<VertexAttribute> VertexAttributes;
     std::vector<uint32_t> SizeofVertUniforms;
