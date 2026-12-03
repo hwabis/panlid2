@@ -12,7 +12,7 @@ find_package(glm REQUIRED)
 find_package(magic_enum REQUIRED)
 find_package(SDL3 REQUIRED)
 
-include(${CMAKE_SOURCE_DIR}/cmake/project_helpers.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/project_helpers.cmake)
 enable_testing()
 
 add_subdirectory(src)

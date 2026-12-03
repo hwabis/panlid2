@@ -7,10 +7,7 @@
 #include "panlid2/PipelineKey.hh"
 #include "panlid2/pipelines/Passthrough.hh"
 #include <SDL3/SDL_error.h>
-#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_gpu.h>
-#include <SDL3/SDL_iostream.h>
-#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <cstddef>
@@ -20,7 +17,6 @@
 #include <print>
 #include <span>
 #include <stdexcept>
-#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
