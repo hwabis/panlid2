@@ -4,7 +4,8 @@
 
 namespace panlid2 {
 
-std::optional<DrawInfo> Box::OnDraw() {
+std::optional<DrawInfo> Box::CreateDrawInfo() {
+    // todo use actual drawable transform and stuff
     return DrawInfo{
         .TopLeft = {100, 100},
         .Size = {200, 100},

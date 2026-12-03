@@ -30,8 +30,7 @@ void GameHost::Run(std::unique_ptr<Drawable> game) const {
 
     Renderer renderer{config_.Renderer, window};
 
-    // todo load async? do it on the game thread?
-    game->OnLoad();
+    game->load();
 
     bool running = true;
     while (running) {

@@ -5,7 +5,10 @@
 namespace panlid2 {
 
 void Drawable::load() {
-    OnLoad();
+    if (!isLoaded_) {
+        Load();
+        isLoaded_ = true;
+    }
 
     for (auto& child : children_) {
         child->load();
@@ -13,7 +16,7 @@ void Drawable::load() {
 }
 
 void Drawable::update() {
-    OnUpdate();
+    Update();
 
     for (auto& child : children_) {
         child->update();
@@ -23,7 +26,7 @@ void Drawable::update() {
 std::vector<DrawInfo> Drawable::draw() {
     std::vector<DrawInfo> ret;
 
-    auto res = OnDraw();
+    auto res = CreateDrawInfo();
     if (res) {
         ret.push_back(*res);
     }

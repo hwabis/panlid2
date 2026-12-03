@@ -8,7 +8,7 @@ namespace panlid2 {
 
 class Box : public Drawable {
   protected:
-    std::optional<DrawInfo> OnDraw() override;
+    std::optional<DrawInfo> CreateDrawInfo() override;
 };
 
 } // namespace panlid2
