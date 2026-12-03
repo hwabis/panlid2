@@ -15,7 +15,7 @@ class Container : public Drawable {
     }
     template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> child) {
         if (isLoaded_) {
-            child->LoadTree();
+            child->loadTree();
         }
 
         auto* ret = child.get();
@@ -23,11 +23,13 @@ class Container : public Drawable {
         return ret;
     }
 
-    void LoadTree() override;
-    void UpdateTree() override;
-    std::vector<DrawInfo> DrawTree() override;
-
   private:
+    friend class GameHost;
+
+    void loadTree() override;
+    void updateTree() override;
+    std::vector<DrawInfo> drawTree() override;
+
     std::vector<std::unique_ptr<Drawable>> children_;
 };
 

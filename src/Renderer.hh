@@ -24,7 +24,7 @@ class Renderer {
     Renderer(RendererConfig config, SDL_Window* window);
     ~Renderer();
 
-    // todo there should be... someone else responsible for this
+    // todo there should be... someone else responsible for this. some kind of texture store
     PipelineKey RegisterPipeline(const PipelineDescription& description);
     void Render(std::span<const DrawInfo> drawInfo);
 

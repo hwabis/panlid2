@@ -17,11 +17,6 @@ class Drawable {
     Angle Rotation;
     glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
 
-    // todo these should be private.. friend GameHost
-    virtual void LoadTree();
-    virtual void UpdateTree();
-    virtual std::vector<DrawInfo> DrawTree();
-
     [[nodiscard]] bool IsLoaded() const { return isLoaded_; }
 
   protected:
@@ -34,6 +29,10 @@ class Drawable {
 
   private:
     friend class Container;
+
+    virtual void loadTree();
+    virtual void updateTree();
+    virtual std::vector<DrawInfo> drawTree();
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;

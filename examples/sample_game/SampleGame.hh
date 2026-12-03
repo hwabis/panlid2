@@ -12,9 +12,12 @@ class SampleGame : public Container {
   protected:
     void Load() override {
         auto container = std::make_unique<Container>();
+
+        // todo make an "options" ctor so we can add and specify box all in one statement
         auto* box1 = container->Add<Box>();
         box1->Position = {100.0F, 100.0F};
         box1->Size = {50.0F, 50.0F};
+
         auto box2 = std::make_unique<Box>();
         box2->Position = {120.0F, 120.0F};
         box2->Size = {60.0F, 60.0F};

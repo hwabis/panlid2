@@ -5,27 +5,27 @@
 
 namespace panlid2 {
 
-void Container::LoadTree() {
-    Drawable::LoadTree();
+void Container::loadTree() {
+    Drawable::loadTree();
 
     for (auto& child : children_) {
-        child->LoadTree();
+        child->loadTree();
     }
 }
 
-void Container::UpdateTree() {
-    Drawable::UpdateTree();
+void Container::updateTree() {
+    Drawable::updateTree();
 
     for (auto& child : children_) {
-        child->UpdateTree();
+        child->updateTree();
     }
 }
 
-std::vector<DrawInfo> Container::DrawTree() {
-    auto ret = Drawable::DrawTree();
+std::vector<DrawInfo> Container::drawTree() {
+    auto ret = Drawable::drawTree();
 
     for (auto& child : children_) {
-        auto res = child->DrawTree();
+        auto res = child->drawTree();
         ret.append_range(res);
     }
 

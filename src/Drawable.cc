@@ -4,7 +4,7 @@
 
 namespace panlid2 {
 
-void Drawable::LoadTree() {
+void Drawable::loadTree() {
     if (!isLoaded_) {
         Load();
         isLoaded_ = true;
@@ -12,10 +12,10 @@ void Drawable::LoadTree() {
 }
 
 // todo does this even need to be its own method..
-void Drawable::UpdateTree() { Update(); }
+void Drawable::updateTree() { Update(); }
 
 // todo same question
-std::vector<DrawInfo> Drawable::DrawTree() {
+std::vector<DrawInfo> Drawable::drawTree() {
     auto ret = CreateDrawInfo();
 
     if (ret) {

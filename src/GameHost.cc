@@ -30,13 +30,13 @@ void GameHost::Run(std::unique_ptr<Container> game) const {
 
     Renderer renderer{config_.Renderer, window};
 
-    game->LoadTree();
+    game->loadTree();
 
     bool running = true;
     while (running) {
         // todo do these on separate game thread ??
-        game->UpdateTree();
-        auto info = game->DrawTree();
+        game->updateTree();
+        auto info = game->drawTree();
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
