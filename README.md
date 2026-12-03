@@ -2,6 +2,12 @@
 
 ## Building
 
+Requires:
+- [clang](https://releases.llvm.org)
+- [CMake](https://cmake.org)
+- [vcpkg](https://github.com/microsoft/vcpkg)
+- [slangc](https://vulkan.lunarg.com)
+
 ```
 cmake -B build -DCMAKE_TOOLCHAIN_FILE="C:/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake" -G Ninja -DCMAKE_CXX_COMPILER=clang++
 cmake --build build

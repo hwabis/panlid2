@@ -21,8 +21,7 @@ endfunction()
 function(add_test_executable target test_lib)
   if(NOT ARGN)
     message(FATAL_ERROR
-      "add_test_executable called without any source files "
-      "for target: ${target}"
+      "add_test_executable called without any source files for target: ${target}"
     )
   endif()
 

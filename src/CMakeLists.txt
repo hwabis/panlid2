@@ -1,4 +1,5 @@
 add_library(panlid2
+  pipelines/Passthrough.cc
   Box.cc
   Drawable.cc
   GameHost.cc
@@ -16,7 +17,12 @@ target_include_directories(panlid2
 
 target_link_libraries(panlid2
   PUBLIC
-    SDL3::SDL3
-    glm::glm
-    magic_enum::magic_enum
+  SDL3::SDL3
+  glm::glm
+  magic_enum::magic_enum
+)
+
+include("${CMAKE_SOURCE_DIR}/cmake/slang_shaders.cmake")
+panlid_embed_shaders(panlid2
+  ${CMAKE_SOURCE_DIR}/assets/shaders/Passthrough.slang
 )

@@ -7,8 +7,10 @@
 #include "panlid2/PipelineKey.hh"
 #include "panlid2/pipelines/Passthrough.hh"
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_iostream.h>
+#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <cstddef>
@@ -32,18 +34,9 @@ constexpr int kVerticesPerDrawInfo = 6;
 
 SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
                               bool isVert /*else is frag*/) {
-    size_t codeSize = 0;
-    // todo get path relative to exe
-    void* code = SDL_LoadFile(description.SpvVertFragPath.c_str(), &codeSize);
-    if (code == nullptr) {
-        std::println("Failed to load shader file {}: {}", description.SpvVertFragPath,
-                     SDL_GetError());
-        throw std::runtime_error("");
-    }
-
     SDL_GPUShaderCreateInfo shaderInfo{
-        .code_size = codeSize,
-        .code = static_cast<const Uint8*>(code),
+        .code_size = description.ShaderBytecode.size(),
+        .code = description.ShaderBytecode.data(),
         .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
@@ -52,7 +45,6 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
     };
 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
-    SDL_free(code);
 
     if (shader == nullptr) {
         std::println("Failed to load {} shader file: {}", isVert ? "Vert" : "Frag", SDL_GetError());

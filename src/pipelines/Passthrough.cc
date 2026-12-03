@@ -1,0 +1,24 @@
+#include "panlid2/pipelines/Passthrough.hh"
+#include "Passthrough.spv.h"
+#include "panlid2/PipelineDescription.hh"
+#include <cstddef>
+
+namespace panlid2::pipelines {
+
+PipelineDescription GetPassthroughPipeline() {
+    return {
+        .ShaderBytecode = Passthrough_spv,
+        .SizeofVertex = sizeof(PassthroughVertex),
+        .VertexAttributes =
+            {
+                {.Location = 0,
+                 .Format = VertexFormat::Float2,
+                 .Offset = offsetof(PassthroughVertex, TopLeft)},
+                {.Location = 1,
+                 .Format = VertexFormat::Float4,
+                 .Offset = offsetof(PassthroughVertex, ColorRgba)},
+            },
+    };
+}
+
+} // namespace panlid2::pipelines

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -21,7 +22,7 @@ struct VertexAttribute {
 };
 
 struct PipelineDescription {
-    std::string SpvVertFragPath;
+    std::span<const uint8_t> ShaderBytecode;
     std::string VertFuncName = "VertMain";
     std::string FragFuncName = "FragMain";
     size_t SizeofVertex;
