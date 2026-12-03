@@ -8,7 +8,7 @@ namespace panlid2::pipelines {
 
 struct PassthroughVertex {
     glm::vec2 TopLeft;
-    glm::vec4 ColorRgba;
+    glm::vec4 Color;
 };
 
 PipelineDescription GetPassthroughPipeline();

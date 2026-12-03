@@ -1,7 +1,7 @@
 #pragma once
 
 #include "panlid2/Configs.hh"
-#include "panlid2/Drawable.hh"
+#include "panlid2/Container.hh"
 #include <memory>
 #include <utility>
 
@@ -10,7 +10,7 @@ namespace panlid2 {
 class GameHost {
   public:
     GameHost(GameHostConfig config) : config_(std::move(config)) {}
-    void Run(std::unique_ptr<Drawable> game) const;
+    void Run(std::unique_ptr<Container> game) const;
 
   private:
     GameHostConfig config_;

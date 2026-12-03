@@ -4,39 +4,25 @@
 
 namespace panlid2 {
 
-void Drawable::load() {
+void Drawable::LoadTree() {
     if (!isLoaded_) {
         Load();
         isLoaded_ = true;
     }
-
-    for (auto& child : children_) {
-        child->load();
-    }
 }
 
-void Drawable::update() {
-    Update();
+// todo does this even need to be its own method..
+void Drawable::UpdateTree() { Update(); }
 
-    for (auto& child : children_) {
-        child->update();
-    }
-}
+// todo same question
+std::vector<DrawInfo> Drawable::DrawTree() {
+    auto ret = CreateDrawInfo();
 
-std::vector<DrawInfo> Drawable::draw() {
-    std::vector<DrawInfo> ret;
-
-    auto res = CreateDrawInfo();
-    if (res) {
-        ret.push_back(*res);
+    if (ret) {
+        return {*ret};
     }
 
-    for (auto& child : children_) {
-        auto res = child->draw();
-        ret.append_range(res);
-    }
-
-    return ret;
+    return {};
 }
 
 } // namespace panlid2

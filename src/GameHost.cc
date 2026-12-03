@@ -1,7 +1,7 @@
 #include "panlid2/GameHost.hh"
 #include "Renderer.hh"
 #include "SdlHandles.hh"
-#include "panlid2/Drawable.hh"
+#include "panlid2/Container.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
@@ -14,7 +14,7 @@
 
 namespace panlid2 {
 
-void GameHost::Run(std::unique_ptr<Drawable> game) const {
+void GameHost::Run(std::unique_ptr<Container> game) const {
     SdlContext sdl{SDL_INIT_VIDEO};
     if (!sdl) {
         std::println(stderr, "{}", SDL_GetError());
@@ -30,13 +30,13 @@ void GameHost::Run(std::unique_ptr<Drawable> game) const {
 
     Renderer renderer{config_.Renderer, window};
 
-    game->load();
+    game->LoadTree();
 
     bool running = true;
     while (running) {
         // todo do these on separate game thread ??
-        game->update();
-        auto info = game->draw();
+        game->UpdateTree();
+        auto info = game->DrawTree();
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {

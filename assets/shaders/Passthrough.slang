@@ -3,14 +3,14 @@ import ViewUniforms;
 struct VSInput
 {
     float2 Position : POS;
-    float4 ColorRgba : COLOR_RGBA;
+    float4 Color : COLOR_RGBA;
     // todo use rectangle pos, size, rot
 };
 
 struct VSOutput
 {
     float4 Position : SV_Position;
-    float4 ColorRgba : COLOR_RGBA;
+    float4 Color : COLOR_RGBA;
 };
 
 [shader("vertex")]
@@ -21,12 +21,12 @@ VSOutput VertMain(VSInput input)
 
     VSOutput output;
     output.Position = float4(ndc, 0.0, 1.0);
-    output.ColorRgba = input.ColorRgba;
+    output.Color = input.Color;
     return output;
 }
 
 [shader("fragment")]
 float4 FragMain(VSOutput input) : SV_TARGET
 {
-    return input.ColorRgba;
+    return input.Color;
 }

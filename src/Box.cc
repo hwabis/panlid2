@@ -5,10 +5,12 @@
 namespace panlid2 {
 
 std::optional<DrawInfo> Box::CreateDrawInfo() {
-    // todo use actual drawable transform and stuff
     return DrawInfo{
-        .TopLeft = {100, 100},
-        .Size = {200, 100},
+        // todo anchor/origin dependent
+        // todo this should be like screen position not local
+        .TopLeft = Position,
+        .Size = Size,
+        .Color = Color,
     };
 }
 

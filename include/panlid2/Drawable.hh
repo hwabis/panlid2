@@ -1,8 +1,7 @@
 #pragma once
 
+#include "panlid2/Angle.hh"
 #include "panlid2/DrawInfo.hh"
-#include <concepts>
-#include <memory>
 #include <optional>
 #include <vector>
 
@@ -12,18 +11,16 @@ class Drawable {
   public:
     virtual ~Drawable() = default;
 
-    template <std::derived_from<Drawable> T, typename... Args> T* Add(Args&&... args) {
-        return Add(std::make_unique<T>(std::forward<Args>(args)...));
-    }
-    template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> child) {
-        if (isLoaded_) {
-            child->load();
-        }
+    glm::vec2 Position{};
+    glm::vec2 Size{};
+    glm::vec2 Scale{1.0F, 1.0F};
+    Angle Rotation;
+    glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
 
-        auto* ret = child.get();
-        children_.push_back(std::move(child));
-        return ret;
-    }
+    // todo these should be private.. friend GameHost
+    virtual void LoadTree();
+    virtual void UpdateTree();
+    virtual std::vector<DrawInfo> DrawTree();
 
     [[nodiscard]] bool IsLoaded() const { return isLoaded_; }
 
@@ -33,16 +30,11 @@ class Drawable {
     virtual void Update() {}
     // todo OnEvent (OnInput?)
 
-    // todo after container split, not optional
     virtual std::optional<DrawInfo> CreateDrawInfo() { return std::nullopt; }
 
   private:
-    friend class GameHost;
-    void load();
-    void update();
-    std::vector<DrawInfo> draw();
+    friend class Container;
 
-    std::vector<std::unique_ptr<Drawable>> children_;
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;
 };

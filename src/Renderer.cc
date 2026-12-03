@@ -111,12 +111,12 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
         const auto bl = tl + glm::vec2(0, info.Size.y);
         const auto br = tl + glm::vec2(info.Size.x, info.Size.y);
         vertices.insert(vertices.end(), {
-                                            {.TopLeft = tl, .ColorRgba = info.ColorRgba},
-                                            {.TopLeft = br, .ColorRgba = info.ColorRgba},
-                                            {.TopLeft = bl, .ColorRgba = info.ColorRgba},
-                                            {.TopLeft = tl, .ColorRgba = info.ColorRgba},
-                                            {.TopLeft = tr, .ColorRgba = info.ColorRgba},
-                                            {.TopLeft = br, .ColorRgba = info.ColorRgba},
+                                            {.TopLeft = tl, .Color = info.Color},
+                                            {.TopLeft = br, .Color = info.Color},
+                                            {.TopLeft = bl, .Color = info.Color},
+                                            {.TopLeft = tl, .Color = info.Color},
+                                            {.TopLeft = tr, .Color = info.Color},
+                                            {.TopLeft = br, .Color = info.Color},
                                         });
 
         if (ret.OrderedDraws.empty() || ret.OrderedDraws.back().PipeKey != info.PipeKey) {

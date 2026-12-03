@@ -1,6 +1,7 @@
 add_library(panlid2
   pipelines/Passthrough.cc
   Box.cc
+  Container.cc
   Drawable.cc
   GameHost.cc
   Renderer.cc

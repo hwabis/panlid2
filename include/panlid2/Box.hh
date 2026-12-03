@@ -6,6 +6,7 @@
 
 namespace panlid2 {
 
+// todo actually inherits sprite
 class Box : public Drawable {
   protected:
     std::optional<DrawInfo> CreateDrawInfo() override;
