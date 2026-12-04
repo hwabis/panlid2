@@ -26,6 +26,9 @@ class Container : public Drawable {
         return ret;
     }
 
+    bool Remove(Drawable* child);
+    void Clear();
+
   private:
     friend class GameHost;
 
@@ -34,6 +37,7 @@ class Container : public Drawable {
     std::vector<DrawInfo> drawTree() override;
 
     std::vector<std::unique_ptr<Drawable>> children_;
+    bool hasPendingRemovals_ = false;
 };
 
 } // namespace panlid2

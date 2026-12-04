@@ -19,6 +19,12 @@ namespace panlid2 {
     return screenPos - ToScreenSpace({0.0F, 0.0F});
 }
 
+void Drawable::Destroy() {
+    if (parent_ != nullptr) {
+        parent_->Remove(this);
+    }
+}
+
 void Drawable::loadTree() {
     if (!isLoaded_) {
         Load();

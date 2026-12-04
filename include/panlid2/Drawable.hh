@@ -27,6 +27,8 @@ class Drawable {
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
     [[nodiscard]] glm::vec2 ToLocalSpace(glm::vec2 screenPos) const;
 
+    void Destroy();
+
   protected:
     // todo pass dependency container
     virtual void Load() {}
@@ -44,6 +46,7 @@ class Drawable {
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;
+    bool isPendingRemoval_ = false;
     Container* parent_ = nullptr;
 };
 
