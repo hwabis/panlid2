@@ -17,6 +17,17 @@ class Container : public Drawable {
         return Add(std::make_unique<T>(std::forward<Args>(args)...));
     }
 
+    template <std::derived_from<Drawable> T, std::invocable<T&> Configure>
+    T* Add(Configure&& configure) {
+        auto child = std::make_unique<T>();
+
+        // Set parent early in case Configure calls methods that rely on parent
+        child->parent_ = this;
+
+        configure(*child);
+        return Add(std::move(child));
+    }
+
     template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> child) {
         child->parent_ = this;
 

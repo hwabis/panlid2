@@ -17,4 +17,5 @@ TEST_CASE("Add and remove", "[Container]") { REQUIRE(true); }
 - add children, remove one, draw parent. check draw correct order and removed child is never drawn
 - create container, load, add a tree. tree should be immediately loaded
 - create container, add a tree. tree should not be loaded until container load
+- In Add(Configure&& configure) callback, immediately check parent is not nullptr and ToScreenSpace
  */
