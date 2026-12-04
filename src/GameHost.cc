@@ -1,6 +1,7 @@
 #include "panlid2/GameHost.hh"
 #include "Renderer.hh"
 #include "SdlHandles.hh"
+#include "panlid2/Configs.hh"
 #include "panlid2/Container.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -21,8 +22,21 @@ void GameHost::Run(std::unique_ptr<Container> game) const {
         return;
     }
 
+    SDL_WindowFlags windowMode;
+    switch (config_.WinMode) {
+    case panlid2::WindowMode::Windowed:
+        windowMode = SDL_WINDOW_RESIZABLE;
+        break;
+    case panlid2::WindowMode::Borderless:
+        windowMode = SDL_WINDOW_BORDERLESS;
+        break;
+    case panlid2::WindowMode::Fullscreen:
+        windowMode = SDL_WINDOW_FULLSCREEN;
+        break;
+    }
+
     SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.WindowWidth,
-                                            config_.WindowHeight, 0)};
+                                            config_.WindowHeight, windowMode)};
     if (window == nullptr) {
         std::println(stderr, "{}", SDL_GetError());
         return;

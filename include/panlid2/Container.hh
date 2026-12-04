@@ -13,7 +13,10 @@ class Container : public Drawable {
     template <std::derived_from<Drawable> T, typename... Args> T* Add(Args&&... args) {
         return Add(std::make_unique<T>(std::forward<Args>(args)...));
     }
+
     template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> child) {
+        child->parent_ = this;
+
         if (isLoaded_) {
             child->loadTree();
         }

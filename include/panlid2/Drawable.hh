@@ -7,10 +7,14 @@
 
 namespace panlid2 {
 
+class Container;
+
 class Drawable {
   public:
     virtual ~Drawable() = default;
 
+    // todo if we do some invalidation thing for GetMatrix and GetScreenSpaceDrawQuad later,
+    // these need to be get/set
     glm::vec2 Position{};
     glm::vec2 Size{};
     glm::vec2 Scale{1.0F, 1.0F};
@@ -18,6 +22,10 @@ class Drawable {
     glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
 
     [[nodiscard]] bool IsLoaded() const { return isLoaded_; }
+    Container* GetParent() { return parent_; }
+
+    [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
+    [[nodiscard]] glm::vec2 ToLocalSpace(glm::vec2 screenPos) const;
 
   protected:
     // todo pass dependency container
@@ -36,6 +44,7 @@ class Drawable {
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;
+    Container* parent_ = nullptr;
 };
 
 } // namespace panlid2

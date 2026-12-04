@@ -1,8 +1,23 @@
 #include "panlid2/Drawable.hh"
+#include "panlid2/Container.hh"
 #include "panlid2/DrawInfo.hh"
 #include <vector>
 
 namespace panlid2 {
+
+[[nodiscard]] glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
+    glm::vec2 inParent = Position + localPos;
+
+    if (parent_ != nullptr) {
+        return parent_->ToScreenSpace(inParent);
+    }
+
+    return inParent;
+}
+
+[[nodiscard]] glm::vec2 Drawable::ToLocalSpace(glm::vec2 screenPos) const {
+    return screenPos - ToScreenSpace({0.0F, 0.0F});
+}
 
 void Drawable::loadTree() {
     if (!isLoaded_) {
@@ -11,10 +26,8 @@ void Drawable::loadTree() {
     }
 }
 
-// todo does this even need to be its own method..
 void Drawable::updateTree() { Update(); }
 
-// todo same question
 std::vector<DrawInfo> Drawable::drawTree() {
     auto ret = CreateDrawInfo();
 
