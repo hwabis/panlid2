@@ -3,7 +3,10 @@
 #include "panlid2/DrawInfo.hh"
 #include "panlid2/Drawable.hh"
 #include <concepts>
+#include <cstddef>
+#include <iterator>
 #include <memory>
+#include <ranges>
 #include <vector>
 
 namespace panlid2 {
@@ -29,8 +32,18 @@ class Container : public Drawable {
     bool Remove(Drawable* child);
     void Clear();
 
+    [[nodiscard]] auto GetChildren() const {
+        return children_ |
+               std::views::filter([](const auto& ptr) { return !ptr->isPendingRemoval_; }) |
+               std::views::transform([](const auto& ptr) -> Drawable* { return ptr.get(); });
+    }
+    [[nodiscard]] size_t GetChildrenCount() const {
+        return static_cast<size_t>(std::ranges::distance(GetChildren()));
+    }
+
   private:
     friend class GameHost;
+    friend struct TestAccess;
 
     void loadTree() override;
     void updateTree() override;
