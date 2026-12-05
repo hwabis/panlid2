@@ -65,7 +65,7 @@ TEST_CASE("Rotation pivots around top-left origin", "[Drawable]") {
 }
 
 TEST_CASE("Scale expands around center origin", "[Drawable]") {
-    Box d;
+    Drawable d;
     d.Position = {100, 100};
     d.Size = {10, 10};
     d.Origin = Anchor::Center;
@@ -78,7 +78,7 @@ TEST_CASE("Scale expands around center origin", "[Drawable]") {
 }
 
 TEST_CASE("Positive Shear.x slides the bottom edge to the right", "[Drawable]") {
-    Box d;
+    Drawable d;
     d.Size = {10, 10};
     d.Shear = {0.5F, 0.0F};
 
