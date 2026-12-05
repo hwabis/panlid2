@@ -10,23 +10,15 @@
 namespace panlid2 {
 
 /// @param localPos Top left corner, regardless of Origin
-[[nodiscard]] glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
-    glm::vec2 inParent = GetLocalMatrix() * glm::vec3{localPos, 1.0F};
-
-    if (parent_ != nullptr) {
-        return parent_->ToScreenSpace(inParent);
-    }
-
-    return inParent;
+glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
+    return GetWorldMatrix() * glm::vec3{localPos, 1.0F};
 }
 
-[[nodiscard]] glm::vec2 Drawable::ToLocalSpace(glm::vec2 screenPos) const {
-    glm::vec2 inParent = parent_ != nullptr ? parent_->ToLocalSpace(screenPos) : screenPos;
-    // todo GetLocalMatrix return optional, check nullopt here
-    return glm::inverse(GetLocalMatrix()) * glm::vec3{inParent, 1.0F};
+glm::vec2 Drawable::ToLocalSpace(glm::vec2 screenPos) const {
+    return glm::inverse(GetWorldMatrix()) * glm::vec3{screenPos, 1.0F};
 }
 
-[[nodiscard]] glm::mat3 Drawable::GetLocalMatrix() const {
+glm::mat3 Drawable::GetLocalMatrix() const {
     // todo calculate only on invalidation
     glm::mat3 mat{1.0F};
 
@@ -44,12 +36,19 @@ namespace panlid2 {
     return mat;
 }
 
+glm::mat3 Drawable::GetWorldMatrix() const {
+    // todo calculate only on invalidation
+    return parent_ != nullptr ? parent_->GetWorldMatrix() * GetLocalMatrix() : GetLocalMatrix();
+}
+
 std::array<glm::vec2, 4> Drawable::GetScreenSpaceDrawQuad() const {
+    glm::mat3 worldMat = GetWorldMatrix();
+
     return {
-        ToScreenSpace({0.0F, 0.0F}),
-        ToScreenSpace({Size.x, 0.0F}),
-        ToScreenSpace(Size),
-        ToScreenSpace({0.0F, Size.y}),
+        worldMat * glm::vec3{0.0F, 0.0F, 1.0F},
+        worldMat * glm::vec3{Size.x, 0.0F, 1.0F},
+        worldMat * glm::vec3{Size.x, Size.y, 1.0F},
+        worldMat * glm::vec3{0.0F, Size.y, 1.0F},
     };
 }
 

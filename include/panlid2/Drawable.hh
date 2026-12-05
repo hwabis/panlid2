@@ -35,6 +35,7 @@ class Drawable {
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
     [[nodiscard]] glm::vec2 ToLocalSpace(glm::vec2 screenPos) const;
     [[nodiscard]] glm::mat3 GetLocalMatrix() const;
+    [[nodiscard]] glm::mat3 GetWorldMatrix() const;
     [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
 
     void Destroy();
