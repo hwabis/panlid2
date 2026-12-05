@@ -7,8 +7,7 @@ namespace panlid2 {
 std::optional<DrawInfo> Box::CreateDrawInfo() {
     return DrawInfo{
         // todo use matrix
-        .TopLeft = ToScreenSpace(),
-        .Size = Size,
+        .Quad = GetScreenSpaceDrawQuad(),
         .Color = Color,
     };
 }

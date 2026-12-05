@@ -3,6 +3,8 @@
 #include "panlid2/Anchor.hh"
 #include "panlid2/Angle.hh"
 #include "panlid2/DrawInfo.hh"
+#include <array>
+#include <glm/glm.hpp>
 #include <optional>
 #include <vector>
 
@@ -20,6 +22,7 @@ class Drawable {
     glm::vec2 Size{};
     glm::vec2 Scale{1.0F, 1.0F};
     Angle Rotation;
+    glm::vec2 Shear{0.0F, 0.0F};
     glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
 
     panlid2::Anchor Anchor = Anchor::TopLeft;
@@ -31,6 +34,8 @@ class Drawable {
 
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
     [[nodiscard]] glm::vec2 ToLocalSpace(glm::vec2 screenPos) const;
+    [[nodiscard]] glm::mat3 GetLocalMatrix() const;
+    [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
 
     void Destroy();
 

@@ -7,7 +7,7 @@
 namespace panlid2::pipelines {
 
 struct PassthroughVertex {
-    glm::vec2 TopLeft;
+    glm::vec2 Position;
     glm::vec4 Color;
 };
 

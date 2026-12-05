@@ -13,7 +13,7 @@ PipelineDescription GetPassthroughPipeline() {
             {
                 {.Location = 0,
                  .Format = VertexFormat::Float2,
-                 .Offset = offsetof(PassthroughVertex, TopLeft)},
+                 .Offset = offsetof(PassthroughVertex, Position)},
                 {.Location = 1,
                  .Format = VertexFormat::Float4,
                  .Offset = offsetof(PassthroughVertex, Color)},

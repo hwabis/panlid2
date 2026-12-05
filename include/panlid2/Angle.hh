@@ -5,6 +5,7 @@
 namespace panlid2 {
 
 struct Angle {
+    // Clockwise
     float Radians{};
 
     static constexpr Angle FromDegrees(float degrees) { return {glm::radians(degrees)}; }

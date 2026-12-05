@@ -106,17 +106,17 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
 
         size_t firstIndex = vertices.size();
 
-        const auto tl = info.TopLeft;
-        const auto tr = tl + glm::vec2(info.Size.x, 0);
-        const auto bl = tl + glm::vec2(0, info.Size.y);
-        const auto br = tl + glm::vec2(info.Size.x, info.Size.y);
+        const auto tl = info.Quad[0];
+        const auto tr = info.Quad[1];
+        const auto br = info.Quad[2];
+        const auto bl = info.Quad[3];
         vertices.insert(vertices.end(), {
-                                            {.TopLeft = tl, .Color = info.Color},
-                                            {.TopLeft = br, .Color = info.Color},
-                                            {.TopLeft = bl, .Color = info.Color},
-                                            {.TopLeft = tl, .Color = info.Color},
-                                            {.TopLeft = tr, .Color = info.Color},
-                                            {.TopLeft = br, .Color = info.Color},
+                                            {.Position = tl, .Color = info.Color},
+                                            {.Position = br, .Color = info.Color},
+                                            {.Position = bl, .Color = info.Color},
+                                            {.Position = tl, .Color = info.Color},
+                                            {.Position = tr, .Color = info.Color},
+                                            {.Position = br, .Color = info.Color},
                                         });
 
         if (ret.OrderedDraws.empty() || ret.OrderedDraws.back().PipeKey != info.PipeKey) {
