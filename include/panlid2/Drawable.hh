@@ -1,5 +1,6 @@
 #pragma once
 
+#include "panlid2/Anchor.hh"
 #include "panlid2/Angle.hh"
 #include "panlid2/DrawInfo.hh"
 #include <optional>
@@ -21,8 +22,12 @@ class Drawable {
     Angle Rotation;
     glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
 
+    panlid2::Anchor Anchor = Anchor::TopLeft;
+    panlid2::Anchor Origin = Anchor::TopLeft;
+
     [[nodiscard]] bool IsLoaded() const { return isLoaded_; }
-    Container* GetParent() { return parent_; }
+    [[nodiscard]] Container* GetParent() { return parent_; }
+    [[nodiscard]] const Container* GetParent() const { return parent_; }
 
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
     [[nodiscard]] glm::vec2 ToLocalSpace(glm::vec2 screenPos) const;

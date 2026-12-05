@@ -1,14 +1,17 @@
 #include "panlid2/Drawable.hh"
+#include "panlid2/Anchor.hh"
 #include "panlid2/Container.hh"
 #include "panlid2/DrawInfo.hh"
 #include <vector>
 
 namespace panlid2 {
 
+/// @param localPos Top left corner, regardless of Origin
 [[nodiscard]] glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
-    glm::vec2 inParent = Position + localPos;
+    glm::vec2 inParent = Position + localPos - (Size * GetAnchorFactor(Origin));
 
     if (parent_ != nullptr) {
+        inParent += parent_->Size * GetAnchorFactor(Anchor);
         return parent_->ToScreenSpace(inParent);
     }
 
