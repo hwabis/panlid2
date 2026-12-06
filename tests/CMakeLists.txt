@@ -1,4 +1,7 @@
 add_test_executable(panlid2-tests panlid2
-  ContainerTests.cc
-  DrawableTests.cc
+  graphics/ContainerTests.cc
+  graphics/DrawableTests.cc
+  timing/FramedClockTests.cc
+  timing/ManualClockTests.cc
+  timing/StopwatchClockTests.cc
 )

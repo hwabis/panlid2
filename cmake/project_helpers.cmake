@@ -27,6 +27,11 @@ function(add_test_executable target test_lib)
 
   add_executable(${target} ${ARGN})
   set_target_defaults(${target})
+
+  target_include_directories(${target} PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+  )
+
   target_link_libraries(${target} PRIVATE
     ${test_lib}
     Catch2::Catch2WithMain

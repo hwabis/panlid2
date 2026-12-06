@@ -22,7 +22,7 @@ void RequireNear(glm::vec2 actual, glm::vec2 expected) {
 
 } // namespace
 
-TEST_CASE("Quad points move with size", "[Drawable]") {
+TEST_CASE("Quad points move with size", "[Drawable][Transform]") {
     Drawable d;
     d.Position = {10, 20};
     d.Size = {40, 30};
@@ -35,7 +35,7 @@ TEST_CASE("Quad points move with size", "[Drawable]") {
     RequireNear(quad[3], {10, 50});
 }
 
-TEST_CASE("Rotation pivots around center origin", "[Drawable]") {
+TEST_CASE("Rotation pivots around center origin", "[Drawable][Transform]") {
     Drawable d;
     d.Position = {100, 100};
     d.Size = {40, 20};
@@ -50,7 +50,7 @@ TEST_CASE("Rotation pivots around center origin", "[Drawable]") {
     RequireNear(quad[3], {90, 80});
 }
 
-TEST_CASE("Rotation pivots around top-left origin", "[Drawable]") {
+TEST_CASE("Rotation pivots around top-left origin", "[Drawable][Transform]") {
     Drawable d;
     d.Position = {10, 10};
     d.Size = {40, 20};
@@ -64,7 +64,7 @@ TEST_CASE("Rotation pivots around top-left origin", "[Drawable]") {
     RequireNear(quad[3], {-10, 10});
 }
 
-TEST_CASE("Scale expands around center origin", "[Drawable]") {
+TEST_CASE("Scale expands around center origin", "[Drawable][Transform]") {
     Drawable d;
     d.Position = {100, 100};
     d.Size = {10, 10};
@@ -77,7 +77,7 @@ TEST_CASE("Scale expands around center origin", "[Drawable]") {
     RequireNear(quad[2], {110, 110});
 }
 
-TEST_CASE("Positive Shear.x slides the bottom edge to the right", "[Drawable]") {
+TEST_CASE("Positive Shear.x slides the bottom edge to the right", "[Drawable][Transform]") {
     Drawable d;
     d.Size = {10, 10};
     d.Shear = {0.5F, 0.0F};
@@ -90,7 +90,7 @@ TEST_CASE("Positive Shear.x slides the bottom edge to the right", "[Drawable]") 
     RequireNear(quad[3], {5, 10});
 }
 
-TEST_CASE("Children inherit the parent's rotation", "[Drawable]") {
+TEST_CASE("Children inherit the parent's rotation", "[Drawable][Transform]") {
     Container parent;
     parent.Position = {100, 0};
     parent.Rotation = Angle::FromDegrees(90);
@@ -103,7 +103,7 @@ TEST_CASE("Children inherit the parent's rotation", "[Drawable]") {
     RequireNear(child->ToScreenSpace(), {100, 10});
 }
 
-TEST_CASE("ToLocalSpace undoes ToScreenSpace", "[Drawable]") {
+TEST_CASE("ToLocalSpace undoes ToScreenSpace", "[Drawable][Transform]") {
     Container parent;
     parent.Position = {30, 40};
     parent.Rotation = Angle::FromDegrees(33);
@@ -121,7 +121,7 @@ TEST_CASE("ToLocalSpace undoes ToScreenSpace", "[Drawable]") {
     RequireNear(child->ToLocalSpace(child->ToScreenSpace(local)), local);
 }
 
-TEST_CASE("Anchor offsets by the parent's size", "[Drawable]") {
+TEST_CASE("Anchor offsets by the parent's size", "[Drawable][Transform]") {
     Container parent;
     parent.Size = {100, 100};
 

@@ -53,6 +53,7 @@ class Drawable {
 
     virtual void loadTree();
     virtual void updateTree();
+    // todo pass in vector instead.. append to it
     virtual std::vector<DrawInfo> drawTree();
 
     // todo LoadComponentAsync.. might need this to be enum

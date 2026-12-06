@@ -1,10 +1,10 @@
 add_library(panlid2
-  pipelines/Passthrough.cc
   Box.cc
   Container.cc
   Drawable.cc
   FramedClock.cc
   GameHost.cc
+  Passthrough.cc
   Renderer.cc
   StopwatchClock.cc
 )
