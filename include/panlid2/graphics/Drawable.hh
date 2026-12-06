@@ -1,8 +1,8 @@
 #pragma once
 
-#include "panlid2/Anchor.hh"
-#include "panlid2/Angle.hh"
-#include "panlid2/DrawInfo.hh"
+#include "panlid2/graphics/Anchor.hh"
+#include "panlid2/graphics/Angle.hh"
+#include "panlid2/graphics/DrawInfo.hh"
 #include <array>
 #include <glm/glm.hpp>
 #include <optional>

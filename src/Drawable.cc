@@ -1,7 +1,7 @@
-#include "panlid2/Drawable.hh"
-#include "panlid2/Anchor.hh"
-#include "panlid2/Container.hh"
-#include "panlid2/DrawInfo.hh"
+#include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/Anchor.hh"
+#include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/DrawInfo.hh"
 #include <array>
 #include <glm/gtx/matrix_transform_2d.hpp>
 #include <glm/matrix.hpp>
@@ -15,6 +15,7 @@ glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
 }
 
 glm::vec2 Drawable::ToLocalSpace(glm::vec2 screenPos) const {
+    // todo GetWorldMatrix return optional, check nullopt here
     return glm::inverse(GetWorldMatrix()) * glm::vec3{screenPos, 1.0F};
 }
 

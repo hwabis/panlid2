@@ -1,6 +1,6 @@
 #include "panlid2/pipelines/Passthrough.hh"
 #include "Passthrough.spv.h"
-#include "panlid2/PipelineDescription.hh"
+#include "panlid2/pipelines/PipelineDescription.hh"
 #include <cstddef>
 
 namespace panlid2::pipelines {

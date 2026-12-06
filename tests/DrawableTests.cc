@@ -1,12 +1,12 @@
-#include "panlid2/Anchor.hh"
-#include "panlid2/Drawable.hh"
+#include "panlid2/graphics/Anchor.hh"
+#include "panlid2/graphics/Drawable.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <glm/vec2.hpp>
-#include <panlid2/Angle.hh>
-#include <panlid2/Box.hh>
-#include <panlid2/Container.hh>
+#include <panlid2/graphics/Angle.hh>
+#include <panlid2/graphics/Box.hh>
+#include <panlid2/graphics/Container.hh>
 
 using namespace panlid2;
 using Catch::Matchers::WithinAbs;

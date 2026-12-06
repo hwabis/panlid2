@@ -3,8 +3,10 @@ add_library(panlid2
   Box.cc
   Container.cc
   Drawable.cc
+  FramedClock.cc
   GameHost.cc
   Renderer.cc
+  StopwatchClock.cc
 )
 
 target_compile_definitions(panlid2 PUBLIC GLM_ENABLE_EXPERIMENTAL)

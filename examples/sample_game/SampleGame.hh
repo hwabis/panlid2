@@ -1,9 +1,9 @@
 #pragma once
 
-#include "panlid2/Angle.hh"
-#include "panlid2/Container.hh"
-#include "panlid2/Drawable.hh"
-#include <panlid2/Box.hh>
+#include "panlid2/graphics/Angle.hh"
+#include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/Drawable.hh"
+#include <panlid2/graphics/Box.hh>
 
 using namespace panlid2;
 

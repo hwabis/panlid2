@@ -1,11 +1,11 @@
 #include "Renderer.hh"
 #include "SdlHandles.hh"
 #include "ViewUniforms.hh"
-#include "panlid2/Configs.hh"
-#include "panlid2/DrawInfo.hh"
-#include "panlid2/PipelineDescription.hh"
-#include "panlid2/PipelineKey.hh"
+#include "panlid2/GameHostConfig.hh"
+#include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/pipelines/Passthrough.hh"
+#include "panlid2/pipelines/PipelineDescription.hh"
+#include "panlid2/pipelines/PipelineKey.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
@@ -43,7 +43,8 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
 
     if (shader == nullptr) {
-        std::println("Failed to load {} shader file: {}", isVert ? "Vert" : "Frag", SDL_GetError());
+        std::println(stderr, "Failed to load {} shader file: {}", isVert ? "Vert" : "Frag",
+                     SDL_GetError());
         throw std::runtime_error("");
     }
 
@@ -100,7 +101,8 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
         auto& vertices = ret.Vertices[info.PipeKey];
 
         if ((vertices.size() + kVerticesPerDrawInfo) * sizeof(vertices[0]) > kMaxVertexBufferSize) {
-            std::println("This pipeline cannot fit any more vertices into the vertex buffer");
+            std::println(stderr,
+                         "This pipeline cannot fit any more vertices into the vertex buffer");
             continue;
         }
 
@@ -169,7 +171,8 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
     SDL_SetGPUAllowedFramesInFlight(device_, static_cast<Uint32>(config.FramesInFlight));
 
     const SDL_DisplayMode* display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-    std::println("starting. display {:.2f} Hz", display != nullptr ? display->refresh_rate : 0.0F);
+    std::println(stderr, "starting. display {:.2f} Hz",
+                 display != nullptr ? display->refresh_rate : 0.0F);
 
     RegisterPipeline(pipelines::GetPassthroughPipeline());
 }
@@ -209,7 +212,7 @@ PipelineKey Renderer::RegisterPipeline(const PipelineDescription& description) {
     SdlGpuGraphicsPipelineHandle pipeline = {device_,
                                              SDL_CreateGPUGraphicsPipeline(device_, &pipelineInfo)};
     if (pipeline == nullptr) {
-        std::println("Failed to create graphics pipeline: {}", SDL_GetError());
+        std::println(stderr, "Failed to create graphics pipeline: {}", SDL_GetError());
         throw std::runtime_error("");
     }
 
@@ -219,7 +222,7 @@ PipelineKey Renderer::RegisterPipeline(const PipelineDescription& description) {
     };
     SdlGpuBufferHandle vertexBuffer{device_, SDL_CreateGPUBuffer(device_, &gpuBufferInfo)};
     if (vertexBuffer == nullptr) {
-        std::println("Failed to create vertex buffer: {}", SDL_GetError());
+        std::println(stderr, "Failed to create vertex buffer: {}", SDL_GetError());
         throw std::runtime_error("");
     }
 
@@ -230,7 +233,7 @@ PipelineKey Renderer::RegisterPipeline(const PipelineDescription& description) {
     SdlGpuTransferBufferHandle transferBuffer{device_,
                                               SDL_CreateGPUTransferBuffer(device_, &transferInfo)};
     if (transferBuffer == nullptr) {
-        std::println("Failed to create transfer buffer: {}", SDL_GetError());
+        std::println(stderr, "Failed to create transfer buffer: {}", SDL_GetError());
         throw std::runtime_error("");
     }
 

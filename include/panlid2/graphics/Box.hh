@@ -1,7 +1,7 @@
 #pragma once
 
-#include "panlid2/DrawInfo.hh"
-#include "panlid2/Drawable.hh"
+#include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/graphics/Drawable.hh"
 #include <optional>
 
 namespace panlid2 {

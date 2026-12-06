@@ -1,5 +1,7 @@
 # panlid2
 
+Another 2D game framework. Inspired from [osu!framework](https://github.com/ppy/osu-framework).
+
 ## Building
 
 Requires:

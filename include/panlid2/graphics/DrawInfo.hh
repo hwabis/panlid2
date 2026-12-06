@@ -1,6 +1,6 @@
 #pragma once
 
-#include "panlid2/PipelineKey.hh"
+#include "panlid2/pipelines/PipelineKey.hh"
 #include <array>
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>

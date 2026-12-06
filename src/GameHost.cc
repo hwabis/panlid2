@@ -1,8 +1,8 @@
 #include "panlid2/GameHost.hh"
 #include "Renderer.hh"
 #include "SdlHandles.hh"
-#include "panlid2/Configs.hh"
-#include "panlid2/Container.hh"
+#include "panlid2/GameHostConfig.hh"
+#include "panlid2/graphics/Container.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
@@ -35,6 +35,7 @@ void GameHost::Run(std::unique_ptr<Container> game) const {
         break;
     }
 
+    // todo create window only when everything else ready so we don't have black window on startup
     SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.WindowWidth,
                                             config_.WindowHeight, windowMode)};
     if (window == nullptr) {

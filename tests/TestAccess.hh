@@ -1,8 +1,8 @@
 #pragma once
 
-#include "panlid2/Container.hh"
-#include "panlid2/DrawInfo.hh"
-#include "panlid2/Drawable.hh"
+#include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/graphics/Drawable.hh"
 #include <vector>
 
 namespace panlid2 {

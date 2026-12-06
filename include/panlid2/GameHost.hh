@@ -1,7 +1,7 @@
 #pragma once
 
-#include "panlid2/Configs.hh"
-#include "panlid2/Container.hh"
+#include "panlid2/GameHostConfig.hh"
+#include "panlid2/graphics/Container.hh"
 #include <memory>
 #include <utility>
 

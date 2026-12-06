@@ -1,6 +1,6 @@
-#include "panlid2/DrawInfo.hh"
+#include "panlid2/graphics/DrawInfo.hh"
 #include <optional>
-#include <panlid2/Box.hh>
+#include <panlid2/graphics/Box.hh>
 
 namespace panlid2 {
 
