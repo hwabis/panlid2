@@ -29,11 +29,12 @@ void RequireNear(glm::vec2 actual, glm::vec2 expected) {
 class Circle : public Drawable {
   public:
     [[nodiscard]] bool Contains(glm::vec2 screenPos) const override {
-        if (!Drawable::Contains(screenPos)) {
+        auto local = ToLocalSpace(screenPos);
+        if (!local.has_value()) {
             return false;
         }
 
-        return glm::distance(screenPos, Size / 2.0F) <= Size.x / 2.0F;
+        return glm::distance(*local, Size / 2.0F) <= Size.x / 2.0F;
     }
 };
 
