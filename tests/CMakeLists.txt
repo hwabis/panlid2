@@ -4,4 +4,5 @@ add_test_executable(panlid2-tests panlid2
   timing/FramedClockTests.cc
   timing/ManualClockTests.cc
   timing/StopwatchClockTests.cc
+  GameHostTests.cc
 )
