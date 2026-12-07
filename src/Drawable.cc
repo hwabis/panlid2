@@ -2,6 +2,7 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/timing/IFrameBasedClock.hh"
 #include <array>
 #include <glm/gtx/matrix_transform_2d.hpp>
 #include <glm/matrix.hpp>
@@ -51,6 +52,18 @@ std::array<glm::vec2, 4> Drawable::GetScreenSpaceDrawQuad() const {
         worldMat * glm::vec3{Size.x, Size.y, 1.0F},
         worldMat * glm::vec3{0.0F, Size.y, 1.0F},
     };
+}
+
+IFrameBasedClock* Drawable::GetClock() const {
+    if (clock_ != nullptr) {
+        return clock_.get();
+    }
+
+    if (parent_ != nullptr) {
+        return parent_->GetClock();
+    }
+
+    return nullptr;
 }
 
 void Drawable::Destroy() {

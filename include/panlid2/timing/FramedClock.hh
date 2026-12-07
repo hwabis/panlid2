@@ -3,16 +3,15 @@
 #include "panlid2/timing/IClock.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <chrono>
-#include <memory>
 #include <ratio>
 
 namespace panlid2 {
 
 class FramedClock : public IFrameBasedClock {
   public:
-    explicit FramedClock(std::shared_ptr<IClock> source);
+    explicit FramedClock(IClock* source);
 
-    void ChangeSource(std::shared_ptr<IClock> source);
+    void ChangeSource(IClock* source);
 
     [[nodiscard]] std::chrono::duration<double, std::milli> GetTime() const override;
     [[nodiscard]] double GetRate() const override;
@@ -23,7 +22,7 @@ class FramedClock : public IFrameBasedClock {
     void ProcessFrame() override;
 
   private:
-    std::shared_ptr<IClock> source_;
+    IClock* source_ = nullptr;
     std::chrono::duration<double, std::milli> currentTime_{};
     std::chrono::duration<double, std::milli> lastTime_{};
 

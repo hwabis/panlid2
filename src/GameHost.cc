@@ -3,6 +3,7 @@
 #include "SdlHandles.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/Container.hh"
+#include "panlid2/timing/IFrameBasedClock.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
@@ -12,10 +13,22 @@
 #include <cstdio>
 #include <memory>
 #include <print>
+#include <stdexcept>
+#include <utility>
 
 namespace panlid2 {
 
-void GameHost::Run(std::unique_ptr<Container> game) const {
+GameHost::GameHost(GameHostConfig config) : config_(std::move(config)) { stopwatch_.Resume(); }
+
+GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> customClock)
+    : config_(std::move(config)), clock_(std::move(customClock)) {
+    if (clock_ == nullptr) {
+        std::println(stderr, "Host clock cannot be nullptr");
+        throw std::runtime_error("");
+    }
+}
+
+void GameHost::Run(std::unique_ptr<Container> game) {
     SdlContext sdl{SDL_INIT_VIDEO};
     if (!sdl) {
         std::println(stderr, "{}", SDL_GetError());
@@ -45,20 +58,23 @@ void GameHost::Run(std::unique_ptr<Container> game) const {
 
     Renderer renderer{config_.Renderer, window};
 
+    game->SetClock(clock_);
     game->loadTree();
 
+    clock_->ProcessFrame(); // prevent clock fps spike at start
     bool running = true;
     while (running) {
-        // todo do these on separate game thread ??
-        game->updateTree();
-        auto info = game->drawTree();
-
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
         }
+
+        // todo do these on separate game thread ??
+        clock_->ProcessFrame();
+        game->updateTree();
+        auto info = game->drawTree();
 
         renderer.Render(info);
     }

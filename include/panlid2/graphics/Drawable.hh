@@ -3,9 +3,12 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/timing/IFrameBasedClock.hh"
 #include <array>
 #include <glm/glm.hpp>
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace panlid2 {
@@ -38,6 +41,10 @@ class Drawable {
     [[nodiscard]] glm::mat3 GetWorldMatrix() const;
     [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
 
+    [[nodiscard]] IFrameBasedClock* GetClock() const;
+    // Sets clock for this and all descendents without their own override
+    void SetClock(std::shared_ptr<IFrameBasedClock> clock) { clock_ = std::move(clock); }
+
     void Destroy();
 
   protected:
@@ -60,6 +67,8 @@ class Drawable {
     bool isLoaded_ = false;
     bool isPendingRemoval_ = false;
     Container* parent_ = nullptr;
+
+    std::shared_ptr<IFrameBasedClock> clock_;
 };
 
 } // namespace panlid2
