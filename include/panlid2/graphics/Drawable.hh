@@ -36,10 +36,12 @@ class Drawable {
     [[nodiscard]] const Container* GetParent() const { return parent_; }
 
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
-    [[nodiscard]] glm::vec2 ToLocalSpace(glm::vec2 screenPos) const;
+    [[nodiscard]] std::optional<glm::vec2> ToLocalSpace(glm::vec2 screenPos) const;
     [[nodiscard]] glm::mat3 GetLocalMatrix() const;
     [[nodiscard]] glm::mat3 GetWorldMatrix() const;
     [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
+
+    [[nodiscard]] virtual bool Contains(glm::vec2 screenPos) const;
 
     [[nodiscard]] IFrameBasedClock* GetClock() const;
     // Sets clock for this and all descendents without their own override

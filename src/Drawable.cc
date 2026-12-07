@@ -4,20 +4,29 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <array>
+#include <cstdlib>
 #include <glm/gtx/matrix_transform_2d.hpp>
 #include <glm/matrix.hpp>
+#include <optional>
 #include <vector>
 
 namespace panlid2 {
+
+constexpr float kMinDeterminant = 1e-12F;
 
 /// @param localPos Top left corner, regardless of Origin
 glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
     return GetWorldMatrix() * glm::vec3{localPos, 1.0F};
 }
 
-glm::vec2 Drawable::ToLocalSpace(glm::vec2 screenPos) const {
-    // todo GetWorldMatrix return optional, check nullopt here
-    return glm::inverse(GetWorldMatrix()) * glm::vec3{screenPos, 1.0F};
+std::optional<glm::vec2> Drawable::ToLocalSpace(glm::vec2 screenPos) const {
+    const glm::mat3 world = GetWorldMatrix();
+
+    if (!(std::abs(glm::determinant(world)) > kMinDeterminant)) {
+        return std::nullopt;
+    }
+
+    return glm::inverse(world) * glm::vec3{screenPos, 1.0F};
 }
 
 glm::mat3 Drawable::GetLocalMatrix() const {
@@ -52,6 +61,12 @@ std::array<glm::vec2, 4> Drawable::GetScreenSpaceDrawQuad() const {
         worldMat * glm::vec3{Size.x, Size.y, 1.0F},
         worldMat * glm::vec3{0.0F, Size.y, 1.0F},
     };
+}
+
+bool Drawable::Contains(glm::vec2 screenPos) const {
+    auto local = ToLocalSpace(screenPos);
+    return local.has_value() && local->x >= 0 && local->x < Size.x && local->y >= 0 &&
+           local->y < Size.y;
 }
 
 IFrameBasedClock* Drawable::GetClock() const {
