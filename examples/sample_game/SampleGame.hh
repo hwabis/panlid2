@@ -1,8 +1,10 @@
 #pragma once
 
+#include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include <chrono>
 #include <panlid2/graphics/Box.hh>
 
 using namespace panlid2;
@@ -10,9 +12,10 @@ using namespace panlid2;
 class SampleGame : public Container {
   protected:
     void Load() override {
-        Add<Box>([](Box& b) {
+        b_ = Add<Box>([](Box& b) {
             b.Position = {100, 100};
             b.Size = {50, 50};
+            b.Origin = Anchor::Center;
         });
 
         Add<Container>([](Container& c) {
@@ -30,4 +33,12 @@ class SampleGame : public Container {
             });
         });
     }
+
+    void Update() override {
+        const float angle = std::chrono::duration<float>(GetClock()->GetDeltaTime()).count() * 5;
+        b_->Rotation += Angle(angle);
+    }
+
+  private:
+    Box* b_{};
 };
