@@ -82,8 +82,12 @@ std::vector<const Drawable*> ChildrenOf(const Container& container) {
 
 std::vector<float> DrawnX(Container& root) {
     std::vector<float> xs;
+    std::vector<DrawInfo> drawInfo;
+    TestAccess::DrawTree(root, drawInfo);
 
-    for (const DrawInfo& info : TestAccess::DrawTree(root)) {
+    xs.reserve(drawInfo.size());
+
+    for (const DrawInfo& info : drawInfo) {
         xs.push_back(info.Quad[0].x);
     }
 

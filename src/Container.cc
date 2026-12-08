@@ -59,19 +59,16 @@ void Container::updateTree() {
     }
 }
 
-std::vector<DrawInfo> Container::drawTree() {
-    auto ret = Drawable::drawTree();
+void Container::drawTree(std::vector<DrawInfo>& total) {
+    Drawable::drawTree(total);
 
     for (auto& child : children_) {
         if (child->isPendingRemoval_) {
             continue;
         }
 
-        auto res = child->drawTree();
-        ret.append_range(res);
+        child->drawTree(total);
     }
-
-    return ret;
 }
 
 } // namespace panlid2

@@ -10,7 +10,7 @@ namespace panlid2 {
 struct TestAccess {
     static void LoadTree(Container& c) { c.loadTree(); }
     static void UpdateTree(Container& c) { c.updateTree(); }
-    static std::vector<DrawInfo> DrawTree(Container& c) { return c.drawTree(); }
+    static void DrawTree(Container& c, std::vector<DrawInfo>& drawInfo) { c.drawTree(drawInfo); }
 };
 
 } // namespace panlid2

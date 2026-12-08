@@ -58,7 +58,7 @@ class Container : public Drawable {
 
     void loadTree() override;
     void updateTree() override;
-    std::vector<DrawInfo> drawTree() override;
+    void drawTree(std::vector<DrawInfo>& total) override;
 
     std::vector<std::unique_ptr<Drawable>> children_;
     bool hasPendingRemovals_ = false;

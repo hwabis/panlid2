@@ -3,6 +3,7 @@
 #include "SdlHandles.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -15,6 +16,7 @@
 #include <print>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace panlid2 {
 
@@ -62,7 +64,9 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     game->loadTree();
 
     clock_->ProcessFrame(); // prevent clock fps spike at start
+    std::vector<DrawInfo> info;
     bool running = true;
+
     while (running) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -71,11 +75,13 @@ void GameHost::Run(std::unique_ptr<Container> game) {
             }
         }
 
+        info.clear();
+
         // todo do these on separate game thread ??
         clock_->ProcessFrame();
         game->updateTree();
-        auto info = game->drawTree();
 
+        game->drawTree(info);
         renderer.Render(info);
     }
 }

@@ -12,8 +12,6 @@
 
 namespace panlid2 {
 
-constexpr float kMinDeterminant = 1e-12F;
-
 /// @param localPos Top left corner, regardless of Origin
 glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
     return GetWorldMatrix() * glm::vec3{localPos, 1.0F};
@@ -22,6 +20,7 @@ glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
 std::optional<glm::vec2> Drawable::ToLocalSpace(glm::vec2 screenPos) const {
     const glm::mat3 world = GetWorldMatrix();
 
+    constexpr float kMinDeterminant = 1e-12F;
     if (!(std::abs(glm::determinant(world)) > kMinDeterminant)) {
         return std::nullopt;
     }
@@ -96,14 +95,12 @@ void Drawable::loadTree() {
 
 void Drawable::updateTree() { Update(); }
 
-std::vector<DrawInfo> Drawable::drawTree() {
-    auto ret = CreateDrawInfo();
+void Drawable::drawTree(std::vector<DrawInfo>& total) {
+    auto info = CreateDrawInfo();
 
-    if (ret) {
-        return {*ret};
+    if (info) {
+        total.push_back(*info);
     }
-
-    return {};
 }
 
 } // namespace panlid2
