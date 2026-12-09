@@ -12,11 +12,12 @@
 
 namespace panlid2 {
 
-/// @param localPos Top left corner, regardless of Origin
+/// @param localPos Position relative to top left corner of Drawable
 glm::vec2 Drawable::ToScreenSpace(glm::vec2 localPos) const {
     return GetWorldMatrix() * glm::vec3{localPos, 1.0F};
 }
 
+/// @return Position relative to top left corner of Drawable
 std::optional<glm::vec2> Drawable::ToLocalSpace(glm::vec2 screenPos) const {
     const glm::mat3 world = GetWorldMatrix();
 
