@@ -5,21 +5,21 @@
 
 namespace panlid2 {
 
-enum class SwapchainPresentMode : std::uint8_t {
-    VSync,
-    Immediate,
-    Mailbox,
-};
-
 enum class WindowMode : std::uint8_t {
     Windowed,
     Borderless,
     Fullscreen,
 };
 
-struct RendererConfig {
-    SwapchainPresentMode PresentMode = SwapchainPresentMode::VSync;
-    int FramesInFlight = 2;
+enum class FrameLimit : std::uint8_t {
+    VSync,
+    Refresh2x,
+    Refresh4x,
+};
+
+enum class ThreadingMode : std::uint8_t {
+    SingleThreaded,
+    MultiThreaded,
 };
 
 struct GameHostConfig {
@@ -27,7 +27,8 @@ struct GameHostConfig {
     int WindowWidth = 800;
     int WindowHeight = 600;
     WindowMode WinMode = WindowMode::Windowed;
-    RendererConfig Renderer;
+    ThreadingMode ThreadMode = ThreadingMode::SingleThreaded;
+    FrameLimit Fps = FrameLimit::VSync;
 };
 
 } // namespace panlid2

@@ -136,7 +136,7 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
 
 } // namespace
 
-Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) {
+Renderer::Renderer(FrameLimit fps, SDL_Window* window) : window_(window) {
     device_.Reset(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan"));
     if (device_ == nullptr) {
         std::println(stderr, "{}", SDL_GetError());
@@ -149,26 +149,20 @@ Renderer::Renderer(RendererConfig config, SDL_Window* window) : window_(window) 
         throw std::runtime_error("");
     }
 
-    SDL_GPUPresentMode presentMode;
-    switch (config.PresentMode) {
-    case SwapchainPresentMode::VSync:
-        presentMode = SDL_GPU_PRESENTMODE_VSYNC;
-        break;
-    case SwapchainPresentMode::Immediate:
-        presentMode = SDL_GPU_PRESENTMODE_IMMEDIATE;
-        break;
-    case SwapchainPresentMode::Mailbox:
-        presentMode = SDL_GPU_PRESENTMODE_MAILBOX;
-        break;
-    }
+    // ignore SDL immediate
+    SDL_GPUPresentMode presentMode =
+        fps == FrameLimit::VSync ? SDL_GPU_PRESENTMODE_VSYNC : SDL_GPU_PRESENTMODE_MAILBOX;
 
     if (!SDL_WindowSupportsGPUPresentMode(device_, window, presentMode)) {
         std::println(stderr, "given mode not supported");
+        // todo if it's mailbox, fallback to vsync or immediate.
+        // host derive update rate from a present mode that we can actually use
         throw std::runtime_error("");
     }
 
     SDL_SetGPUSwapchainParameters(device_, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, presentMode);
-    SDL_SetGPUAllowedFramesInFlight(device_, static_cast<Uint32>(config.FramesInFlight));
+    constexpr Uint32 kFramesInFlight = 2;
+    SDL_SetGPUAllowedFramesInFlight(device_, kFramesInFlight);
 
     const SDL_DisplayMode* display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
     std::println(stderr, "starting. display {:.2f} Hz",

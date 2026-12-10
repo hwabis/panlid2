@@ -21,7 +21,7 @@ struct GpuPipeline {
 
 class Renderer {
   public:
-    Renderer(RendererConfig config, SDL_Window* window);
+    Renderer(FrameLimit fps, SDL_Window* window);
     ~Renderer();
 
     // todo there should be... someone else responsible for this. some kind of texture store

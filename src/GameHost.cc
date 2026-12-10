@@ -58,7 +58,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         return;
     }
 
-    Renderer renderer{config_.Renderer, window};
+    Renderer renderer{config_.Fps, window};
 
     game->SetClock(clock_);
     game->loadTree();
