@@ -152,6 +152,7 @@ Renderer::Renderer(FrameLimit fps, SDL_Window* window) : window_(window) {
     // ignore SDL immediate
     SDL_GPUPresentMode presentMode =
         fps == FrameLimit::VSync ? SDL_GPU_PRESENTMODE_VSYNC : SDL_GPU_PRESENTMODE_MAILBOX;
+    // todo save framelimit member variable, and throttle render loop if not vsync
 
     if (!SDL_WindowSupportsGPUPresentMode(device_, window, presentMode)) {
         std::println(stderr, "given mode not supported");

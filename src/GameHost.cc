@@ -2,6 +2,7 @@
 #include "Renderer.hh"
 #include "SdlHandles.hh"
 #include "panlid2/GameHostConfig.hh"
+#include "panlid2/allocation/TripleBuffer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
@@ -9,12 +10,16 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
+#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <print>
 #include <stdexcept>
+#include <stop_token>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -62,9 +67,39 @@ void GameHost::Run(std::unique_ptr<Container> game) {
 
     game->SetClock(clock_);
     game->loadTree();
-
     clock_->ProcessFrame(); // prevent clock fps spike at start
-    std::vector<DrawInfo> info;
+    TripleBuffer<std::vector<DrawInfo>> frames;
+
+    auto updateFrame = [&] {
+        clock_->ProcessFrame();
+        game->updateTree();
+        auto& info = frames.GetForWrite();
+        info.clear();
+        game->drawTree(info);
+        frames.Publish();
+    };
+
+    std::jthread updateThread;
+
+    auto startUpdateThread = [&] {
+        updateThread = std::jthread([&](const std::stop_token& st) {
+            while (!st.stop_requested()) {
+                updateFrame();
+
+                // todo remove when we get throttled clock. throttle it to (config fps * 2)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        });
+    };
+
+    ThreadingMode activeThreadingMode = config_.ThreadMode;
+    bool threadingModeChangeRequested = false;
+
+    if (activeThreadingMode == ThreadingMode::MultiThreaded) {
+        startUpdateThread();
+    }
+
+    std::vector<DrawInfo>* prevFrames = nullptr;
     bool running = true;
 
     while (running) {
@@ -73,16 +108,43 @@ void GameHost::Run(std::unique_ptr<Container> game) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
+            // todo this should be a game-level keybind or smth not SDL
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F2) {
+                threadingModeChangeRequested = true;
+            }
         }
 
-        info.clear();
+        if (threadingModeChangeRequested) {
+            std::println("Threading mode changed");
+            switch (activeThreadingMode) {
+            case ThreadingMode::SingleThreaded:
+                activeThreadingMode = ThreadingMode::MultiThreaded;
+                startUpdateThread();
+                break;
+            case ThreadingMode::MultiThreaded:
+                activeThreadingMode = ThreadingMode::SingleThreaded;
+                updateThread = {};
+                break;
+            }
 
-        // todo do these on separate game thread ??
-        clock_->ProcessFrame();
-        game->updateTree();
+            threadingModeChangeRequested = false;
+        }
 
-        game->drawTree(info);
-        renderer.Render(info);
+        if (activeThreadingMode == ThreadingMode::SingleThreaded) {
+            updateFrame();
+        }
+
+        auto* newFrames = frames.Read();
+
+        if (newFrames != nullptr) {
+            prevFrames = newFrames;
+        }
+
+        if (prevFrames != nullptr) {
+            renderer.Render(*prevFrames);
+        } else {
+            renderer.Render({}); // nothing published yet
+        }
     }
 }
 

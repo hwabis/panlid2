@@ -27,7 +27,7 @@ struct GameHostConfig {
     int WindowWidth = 800;
     int WindowHeight = 600;
     WindowMode WinMode = WindowMode::Windowed;
-    ThreadingMode ThreadMode = ThreadingMode::SingleThreaded;
+    ThreadingMode ThreadMode = ThreadingMode::MultiThreaded;
     FrameLimit Fps = FrameLimit::VSync;
 };
 
