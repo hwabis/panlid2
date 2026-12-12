@@ -4,7 +4,7 @@
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
 
-namespace panlid2::pipelines {
+namespace panlid2 {
 
 struct PassthroughVertex {
     glm::vec2 Position;
@@ -13,4 +13,4 @@ struct PassthroughVertex {
 
 PipelineDescription GetPassthroughPipeline();
 
-} // namespace panlid2::pipelines
+} // namespace panlid2

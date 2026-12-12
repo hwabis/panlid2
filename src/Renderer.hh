@@ -5,34 +5,26 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
 #include "panlid2/pipelines/PipelineKey.hh"
+#include "panlid2/pipelines/PipelineStore.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>
 #include <span>
-#include <vector>
 
 namespace panlid2 {
 
-struct GpuPipeline {
-    SdlGpuGraphicsPipelineHandle Pipeline;
-    SdlGpuBufferHandle VertexBuffer;
-    SdlGpuTransferBufferHandle TransferBuffer;
-    PipelineDescription Desc;
-};
-
 class Renderer {
   public:
-    Renderer(FrameLimit fps, SDL_Window* window);
+    Renderer(FrameLimit fps, SDL_Window* window, SDL_GPUDevice* device);
     ~Renderer();
 
-    // todo there should be... someone else responsible for this. some kind of texture store
-    PipelineKey RegisterPipeline(const PipelineDescription& description);
     void Render(std::span<const DrawInfo> drawInfo);
 
   private:
+    // keep these members in order (raii dependencies)
     SDL_Window* window_;
-    SdlGpuDeviceHandle device_;
+    SDL_GPUDevice* device_;
     SdlGpuDeviceWindowClaim windowClaim_;
-    std::vector<GpuPipeline> pipelines_;
+    PipelineStore pipelines_;
 };
 
 } // namespace panlid2

@@ -4,7 +4,8 @@ add_library(panlid2
   Drawable.cc
   FramedClock.cc
   GameHost.cc
-  Passthrough.cc
+  PassthroughPipeline.cc
+  PipelineStore.cc
   Renderer.cc
   StopwatchClock.cc
 )

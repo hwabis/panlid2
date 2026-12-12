@@ -6,6 +6,7 @@
 #include "panlid2/pipelines/Passthrough.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
 #include "panlid2/pipelines/PipelineKey.hh"
+#include "panlid2/pipelines/PipelineStore.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
@@ -25,62 +26,7 @@ namespace panlid2 {
 
 namespace {
 
-constexpr size_t kMaxVertexBufferSize = 4ZU * 1024 * 1024;
 constexpr int kVerticesPerDrawInfo = 6;
-
-SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
-                              bool isVert /*else is frag*/) {
-    SDL_GPUShaderCreateInfo shaderInfo{
-        .code_size = description.ShaderBytecode.size(),
-        .code = description.ShaderBytecode.data(),
-        .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
-        .format = SDL_GPU_SHADERFORMAT_SPIRV,
-        .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
-        // convention for now... ViewUniforms at slot 0 for vert
-        .num_uniform_buffers = static_cast<Uint32>(isVert ? 1 : 0),
-    };
-
-    SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
-
-    if (shader == nullptr) {
-        std::println(stderr, "Failed to load {} shader file: {}", isVert ? "Vert" : "Frag",
-                     SDL_GetError());
-        throw std::runtime_error("");
-    }
-
-    return shader;
-}
-
-std::vector<SDL_GPUVertexAttribute> ToSdl(const std::vector<VertexAttribute>& attributes) {
-    std::vector<SDL_GPUVertexAttribute> ret;
-
-    for (const auto& a : attributes) {
-        SDL_GPUVertexElementFormat format;
-        switch (a.Format) {
-        case VertexFormat::Float:
-            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
-            break;
-        case VertexFormat::Float2:
-            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
-            break;
-        case VertexFormat::Float3:
-            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
-            break;
-        case VertexFormat::Float4:
-            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
-            break;
-        }
-
-        ret.push_back({
-            .location = static_cast<Uint32>(a.Location),
-            .buffer_slot = 0,
-            .format = format,
-            .offset = static_cast<Uint32>(a.Offset),
-        });
-    }
-
-    return ret;
-}
 
 struct SingleDraw {
     PipelineKey PipeKey;
@@ -90,7 +36,7 @@ struct SingleDraw {
 
 struct VerticesToDraw {
     // todo ... how do we do like vector<sizeof(generic vertex)>
-    std::unordered_map<PipelineKey, std::vector<pipelines::PassthroughVertex>> Vertices;
+    std::unordered_map<PipelineKey, std::vector<PassthroughVertex>> Vertices;
     std::vector<SingleDraw> OrderedDraws;
 };
 
@@ -100,7 +46,9 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
     for (const auto& info : drawInfo) {
         auto& vertices = ret.Vertices[info.PipeKey];
 
-        if ((vertices.size() + kVerticesPerDrawInfo) * sizeof(vertices[0]) > kMaxVertexBufferSize) {
+        // todo knowing about PipelineStore::kMaxVertexBufferSize is a little awkward
+        if ((vertices.size() + kVerticesPerDrawInfo) * sizeof(vertices[0]) >
+            PipelineStore::kMaxVertexBufferSize) {
             std::println(stderr,
                          "This pipeline cannot fit any more vertices into the vertex buffer");
             continue;
@@ -136,14 +84,9 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
 
 } // namespace
 
-Renderer::Renderer(FrameLimit fps, SDL_Window* window) : window_(window) {
-    device_.Reset(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan"));
-    if (device_ == nullptr) {
-        std::println(stderr, "{}", SDL_GetError());
-        throw std::runtime_error("");
-    }
-
-    windowClaim_.Reset(device_, window);
+Renderer::Renderer(FrameLimit fps, SDL_Window* window, SDL_GPUDevice* device)
+    : window_(window), device_(device), windowClaim_(device, window),
+      pipelines_(device, SDL_GetGPUSwapchainTextureFormat(device, window)) {
     if (!windowClaim_) {
         std::println(stderr, "{}", SDL_GetError());
         throw std::runtime_error("");
@@ -168,79 +111,9 @@ Renderer::Renderer(FrameLimit fps, SDL_Window* window) : window_(window) {
     const SDL_DisplayMode* display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
     std::println(stderr, "starting. display {:.2f} Hz",
                  display != nullptr ? display->refresh_rate : 0.0F);
-
-    RegisterPipeline(pipelines::GetPassthroughPipeline());
 }
 
 Renderer::~Renderer() { SDL_WaitForGPUIdle(device_); }
-
-PipelineKey Renderer::RegisterPipeline(const PipelineDescription& description) {
-    SdlGpuShaderHandle vert = LoadShader(device_, description, true);
-    SdlGpuShaderHandle frag = LoadShader(device_, description, false);
-
-    SDL_GPUColorTargetDescription colorTarget{
-        .format = SDL_GetGPUSwapchainTextureFormat(device_, window_),
-    };
-    SDL_GPUVertexBufferDescription bufferDesc{
-        .pitch = static_cast<Uint32>(description.SizeofVertex),
-        .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
-    };
-
-    auto attrs = ToSdl(description.VertexAttributes);
-
-    SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{
-        .vertex_shader = vert,
-        .fragment_shader = frag,
-        .vertex_input_state{
-            .vertex_buffer_descriptions = &bufferDesc,
-            .num_vertex_buffers = 1,
-            .vertex_attributes = attrs.data(),
-            .num_vertex_attributes = static_cast<Uint32>(description.VertexAttributes.size()),
-        },
-        .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-        .target_info{
-            .color_target_descriptions = &colorTarget,
-            .num_color_targets = 1,
-        },
-    };
-
-    SdlGpuGraphicsPipelineHandle pipeline = {device_,
-                                             SDL_CreateGPUGraphicsPipeline(device_, &pipelineInfo)};
-    if (pipeline == nullptr) {
-        std::println(stderr, "Failed to create graphics pipeline: {}", SDL_GetError());
-        throw std::runtime_error("");
-    }
-
-    SDL_GPUBufferCreateInfo gpuBufferInfo{
-        .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-        .size = kMaxVertexBufferSize,
-    };
-    SdlGpuBufferHandle vertexBuffer{device_, SDL_CreateGPUBuffer(device_, &gpuBufferInfo)};
-    if (vertexBuffer == nullptr) {
-        std::println(stderr, "Failed to create vertex buffer: {}", SDL_GetError());
-        throw std::runtime_error("");
-    }
-
-    SDL_GPUTransferBufferCreateInfo transferInfo{
-        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-        .size = kMaxVertexBufferSize,
-    };
-    SdlGpuTransferBufferHandle transferBuffer{device_,
-                                              SDL_CreateGPUTransferBuffer(device_, &transferInfo)};
-    if (transferBuffer == nullptr) {
-        std::println(stderr, "Failed to create transfer buffer: {}", SDL_GetError());
-        throw std::runtime_error("");
-    }
-
-    pipelines_.push_back({
-        .Pipeline = std::move(pipeline),
-        .VertexBuffer = std::move(vertexBuffer),
-        .TransferBuffer = std::move(transferBuffer),
-        .Desc = description,
-    });
-
-    return PipelineKey{pipelines_.size() - 1};
-}
 
 void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device_);
@@ -254,13 +127,19 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         return;
     }
 
+    pipelines_.BuildPendingPipelines();
     auto toDraw = GetVerticesToDraw(drawInfo);
 
     SDL_GPUCommandBuffer* copyCommandBuffer = SDL_AcquireGPUCommandBuffer(device_);
     auto* copyPass = SDL_BeginGPUCopyPass(copyCommandBuffer);
 
     for (const auto& [pipelineKey, vertices] : toDraw.Vertices) {
-        GpuPipeline* pipeline = &pipelines_[pipelineKey.Key];
+        const GpuPipeline* pipeline = pipelines_.Resolve(pipelineKey);
+        if (pipeline == nullptr) {
+            std::println(stderr, "Tried to get an unloaded pipeline!");
+            pipeline = pipelines_.Resolve(PipelineKey{0});
+        }
+
         const auto byteCount = static_cast<Uint32>(vertices.size() * sizeof(vertices[0]));
 
         void* mapped = SDL_MapGPUTransferBuffer(device_, pipeline->TransferBuffer, true);
@@ -292,7 +171,11 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     std::optional<PipelineKey> prevPipeKey;
 
     for (const auto& draw : toDraw.OrderedDraws) {
-        const GpuPipeline* pipeline = &pipelines_.at(draw.PipeKey.Key);
+        const GpuPipeline* pipeline = pipelines_.Resolve(draw.PipeKey);
+        if (pipeline == nullptr) {
+            std::println(stderr, "Tried to get an unloaded pipeline!");
+            pipeline = pipelines_.Resolve(PipelineKey{0});
+        }
 
         if (prevPipeKey != draw.PipeKey) {
             SDL_BindGPUGraphicsPipeline(renderPass, pipeline->Pipeline);

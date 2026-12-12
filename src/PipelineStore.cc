@@ -1,0 +1,173 @@
+#include "panlid2/pipelines/PipelineStore.hh"
+#include "SdlHandles.hh"
+#include "panlid2/pipelines/Passthrough.hh"
+#include "panlid2/pipelines/PipelineDescription.hh"
+#include "panlid2/pipelines/PipelineKey.hh"
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_stdinc.h>
+#include <cstdio>
+#include <mutex>
+#include <print>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace panlid2 {
+
+namespace {
+
+SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
+                              bool isVert /*else is frag*/) {
+    SDL_GPUShaderCreateInfo shaderInfo{
+        .code_size = description.ShaderBytecode.size(),
+        .code = description.ShaderBytecode.data(),
+        .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
+        .format = SDL_GPU_SHADERFORMAT_SPIRV,
+        .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
+        // convention for now... ViewUniforms at slot 0 for vert
+        .num_uniform_buffers = static_cast<Uint32>(isVert ? 1 : 0),
+    };
+
+    SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
+
+    if (shader == nullptr) {
+        std::println(stderr, "Failed to load {} shader file: {}", isVert ? "Vert" : "Frag",
+                     SDL_GetError());
+        throw std::runtime_error("");
+    }
+
+    return shader;
+}
+
+std::vector<SDL_GPUVertexAttribute> ToSdl(const std::vector<VertexAttribute>& attributes) {
+    std::vector<SDL_GPUVertexAttribute> ret;
+
+    for (const auto& a : attributes) {
+        SDL_GPUVertexElementFormat format;
+        switch (a.Format) {
+        case VertexFormat::Float:
+            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
+            break;
+        case VertexFormat::Float2:
+            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+            break;
+        case VertexFormat::Float3:
+            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
+            break;
+        case VertexFormat::Float4:
+            format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
+            break;
+        }
+
+        ret.push_back({
+            .location = static_cast<Uint32>(a.Location),
+            .buffer_slot = 0,
+            .format = format,
+            .offset = static_cast<Uint32>(a.Offset),
+        });
+    }
+
+    return ret;
+}
+
+} // namespace
+
+PipelineStore::PipelineStore(SDL_GPUDevice* device, SDL_GPUTextureFormat defaultColorFormat)
+    : device_(device), defaultColorFormat_(defaultColorFormat) {
+    Register(GetPassthroughPipeline());
+}
+
+PipelineKey PipelineStore::Register(const PipelineDescription& description) {
+    std::scoped_lock<std::mutex> lock{descriptionsMut_};
+    descriptions_.push_back(description);
+
+    return {descriptions_.size() - 1};
+}
+
+void PipelineStore::BuildPendingPipelines() {
+    std::vector<PipelineDescription> pending;
+    {
+        std::scoped_lock lock{descriptionsMut_};
+
+        for (size_t i = built_.size(); i < descriptions_.size(); ++i) {
+            pending.push_back(descriptions_[i]);
+        }
+    }
+
+    for (const auto& description : pending) {
+        SdlGpuShaderHandle vert = LoadShader(device_, description, true);
+        SdlGpuShaderHandle frag = LoadShader(device_, description, false);
+
+        SDL_GPUColorTargetDescription colorTarget{
+            .format = defaultColorFormat_,
+        };
+        SDL_GPUVertexBufferDescription bufferDesc{
+            .pitch = static_cast<Uint32>(description.SizeofVertex),
+            .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
+        };
+
+        auto attrs = ToSdl(description.VertexAttributes);
+
+        SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{
+            .vertex_shader = vert,
+            .fragment_shader = frag,
+            .vertex_input_state{
+                .vertex_buffer_descriptions = &bufferDesc,
+                .num_vertex_buffers = 1,
+                .vertex_attributes = attrs.data(),
+                .num_vertex_attributes = static_cast<Uint32>(description.VertexAttributes.size()),
+            },
+            .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+            .target_info{
+                .color_target_descriptions = &colorTarget,
+                .num_color_targets = 1,
+            },
+        };
+
+        SdlGpuGraphicsPipelineHandle pipeline = {
+            device_, SDL_CreateGPUGraphicsPipeline(device_, &pipelineInfo)};
+        if (pipeline == nullptr) {
+            std::println(stderr, "Failed to create graphics pipeline: {}", SDL_GetError());
+            throw std::runtime_error("");
+        }
+
+        SDL_GPUBufferCreateInfo gpuBufferInfo{
+            .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+            .size = kMaxVertexBufferSize,
+        };
+        SdlGpuBufferHandle vertexBuffer{device_, SDL_CreateGPUBuffer(device_, &gpuBufferInfo)};
+        if (vertexBuffer == nullptr) {
+            std::println(stderr, "Failed to create vertex buffer: {}", SDL_GetError());
+            throw std::runtime_error("");
+        }
+
+        SDL_GPUTransferBufferCreateInfo transferInfo{
+            .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+            .size = kMaxVertexBufferSize,
+        };
+        SdlGpuTransferBufferHandle transferBuffer{
+            device_, SDL_CreateGPUTransferBuffer(device_, &transferInfo)};
+        if (transferBuffer == nullptr) {
+            std::println(stderr, "Failed to create transfer buffer: {}", SDL_GetError());
+            throw std::runtime_error("");
+        }
+
+        built_.push_back({
+            .Pipeline = std::move(pipeline),
+            .VertexBuffer = std::move(vertexBuffer),
+            .TransferBuffer = std::move(transferBuffer),
+            .Desc = description,
+        });
+    }
+}
+
+const GpuPipeline* PipelineStore::Resolve(PipelineKey key) const {
+    if (key.Key >= built_.size()) {
+        return nullptr;
+    }
+
+    return &built_[key.Key];
+}
+
+} // namespace panlid2

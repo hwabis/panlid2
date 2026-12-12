@@ -5,6 +5,7 @@
 #include "panlid2/allocation/TripleBuffer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/pipelines/PipelineStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -80,7 +81,13 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         return;
     }
 
-    Renderer renderer{config_.Fps, window};
+    SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan")};
+    if (device == nullptr) {
+        std::println(stderr, "{}", SDL_GetError());
+        throw std::runtime_error("");
+    }
+
+    Renderer renderer{config_.Fps, window, device};
 
     game->SetClock(clock_);
     game->loadTree();
