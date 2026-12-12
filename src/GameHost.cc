@@ -25,6 +25,34 @@
 
 namespace panlid2 {
 
+namespace {
+
+SDL_WindowFlags ToSdl(WindowMode mode) {
+    switch (mode) {
+    case WindowMode::Windowed:
+        return SDL_WINDOW_RESIZABLE;
+    case WindowMode::Borderless:
+        return SDL_WINDOW_BORDERLESS;
+    case WindowMode::Fullscreen:
+        return SDL_WINDOW_FULLSCREEN;
+    }
+    std::unreachable();
+}
+
+void PollEvents(bool& running, bool& threadingModeChangeRequested) {
+    SDL_Event event;
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_EVENT_QUIT) {
+            running = false;
+        }
+        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F2) {
+            threadingModeChangeRequested = true;
+        }
+    }
+}
+
+} // namespace
+
 GameHost::GameHost(GameHostConfig config) : config_(std::move(config)) { stopwatch_.Resume(); }
 
 GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> customClock)
@@ -42,18 +70,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         return;
     }
 
-    SDL_WindowFlags windowMode;
-    switch (config_.WinMode) {
-    case panlid2::WindowMode::Windowed:
-        windowMode = SDL_WINDOW_RESIZABLE;
-        break;
-    case panlid2::WindowMode::Borderless:
-        windowMode = SDL_WINDOW_BORDERLESS;
-        break;
-    case panlid2::WindowMode::Fullscreen:
-        windowMode = SDL_WINDOW_FULLSCREEN;
-        break;
-    }
+    SDL_WindowFlags windowMode = ToSdl(config_.WinMode);
 
     // todo create window only when everything else ready so we don't have black window on startup
     SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.WindowWidth,
@@ -103,16 +120,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     bool running = true;
 
     while (running) {
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT) {
-                running = false;
-            }
-            // todo this should be a game-level keybind or smth not SDL
-            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F2) {
-                threadingModeChangeRequested = true;
-            }
-        }
+        PollEvents(running, threadingModeChangeRequested);
 
         if (threadingModeChangeRequested) {
             std::println("Threading mode changed");
