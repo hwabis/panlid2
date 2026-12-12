@@ -3,8 +3,6 @@
 #include "SdlHandles.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/pipelines/PipelineDescription.hh"
-#include "panlid2/pipelines/PipelineKey.hh"
 #include "panlid2/pipelines/PipelineStore.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>

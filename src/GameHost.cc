@@ -5,7 +5,6 @@
 #include "panlid2/allocation/TripleBuffer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/pipelines/PipelineStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
