@@ -7,6 +7,7 @@ add_library(panlid2
   PassthroughPipeline.cc
   PipelineStore.cc
   Renderer.cc
+  Sprite.cc
   StopwatchClock.cc
   TextureStore.cc
 )

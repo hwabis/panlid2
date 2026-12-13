@@ -5,6 +5,8 @@
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/Sprite.hh"
+#include "panlid2/textures/ITextureStore.hh"
 #include <chrono>
 #include <panlid2/graphics/Box.hh>
 
@@ -32,6 +34,17 @@ class SampleGame : public Container {
                     b.Rotation = Angle::FromDegrees(15);
                 });
             });
+        });
+
+        auto& textures = deps.Get<ITextureStore>();
+
+        Add<Sprite>([&](Sprite& s) {
+            s.Anchor = Anchor::CenterRight;
+            s.Origin = Anchor::CenterRight;
+
+            // todo make the size automatically what the texture is
+            s.Size = {200, 50};
+            s.Tex = textures.Get("assets/textures/test.png");
         });
     }
 

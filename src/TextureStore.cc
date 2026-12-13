@@ -33,6 +33,7 @@ TextureStore::TextureStore(SDL_GPUDevice* device) : device_(device) {
 Texture TextureStore::Get(std::string_view path) {
     // todo cache paths std::unordered_map<std::string, Texture>
 
+    // todo use path relative to the exe... copy image to the build folder in cmakelists
     SdlSurfaceHandle raw{IMG_Load(std::string{path}.c_str())};
     if (raw == nullptr) {
         std::println(stderr, "Failed to load texture '{}': {}", path, SDL_GetError());

@@ -59,7 +59,7 @@ class Recorder : public Container {
 
 class DrawnDrawable : public Drawable {
   protected:
-    std::optional<DrawInfo> CreateDrawInfo() override {
+    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo() const override {
         return DrawInfo{
             .Quad = GetScreenSpaceDrawQuad(),
             .Color = Color,

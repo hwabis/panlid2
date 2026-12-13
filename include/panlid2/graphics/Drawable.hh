@@ -56,7 +56,7 @@ class Drawable {
     // todo OnEvent (OnInput?)
     // todo LoadComplete
 
-    virtual std::optional<DrawInfo> CreateDrawInfo() { return std::nullopt; }
+    [[nodiscard]] virtual std::optional<DrawInfo> CreateDrawInfo() const { return std::nullopt; }
 
   private:
     friend class Container;

@@ -4,7 +4,7 @@
 
 namespace panlid2 {
 
-std::optional<DrawInfo> Box::CreateDrawInfo() {
+std::optional<DrawInfo> Box::CreateDrawInfo() const {
     return DrawInfo{
         .Quad = GetScreenSpaceDrawQuad(),
         .Color = Color,
