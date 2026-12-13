@@ -4,6 +4,7 @@
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/pipelines/PipelineStore.hh"
+#include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/textures/TextureStore.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>
@@ -17,6 +18,7 @@ class Renderer {
     ~Renderer();
 
     void Render(std::span<const DrawInfo> drawInfo);
+    [[nodiscard]] ITextureStore* GetTextures() { return &textures_; }
 
   private:
     // keep these members in order (raii dependencies)

@@ -1,4 +1,5 @@
 #include "panlid2/graphics/Container.hh"
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include <cstddef>
@@ -26,8 +27,11 @@ void Container::Clear() {
     }
 }
 
-void Container::loadTree() {
-    Drawable::loadTree();
+void Container::loadTree(const DependencyContainer& deps) {
+    Drawable::loadTree(deps);
+
+    childDeps_.emplace(&deps);
+    ConfigureChildDependencies(*childDeps_);
 
     // Don't use range-based loop in case children_.push_back occurs during update
     // NOLINTNEXTLINE(modernize-loop-convert)
@@ -36,7 +40,7 @@ void Container::loadTree() {
             continue;
         }
 
-        children_[i]->loadTree();
+        children_[i]->loadTree(*childDeps_);
     }
 }
 

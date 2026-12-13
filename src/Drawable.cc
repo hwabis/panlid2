@@ -1,4 +1,5 @@
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
@@ -87,9 +88,9 @@ void Drawable::Destroy() {
     }
 }
 
-void Drawable::loadTree() {
+void Drawable::loadTree(const DependencyContainer& deps) {
     if (!isLoaded_) {
-        Load();
+        Load(deps);
         isLoaded_ = true;
     }
 }

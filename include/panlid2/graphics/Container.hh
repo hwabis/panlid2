@@ -1,11 +1,13 @@
 #pragma once
 
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include <concepts>
 #include <cstddef>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <vector>
 
@@ -32,7 +34,7 @@ class Container : public Drawable {
         child->parent_ = this;
 
         if (isLoaded_) {
-            child->loadTree();
+            child->loadTree(*childDeps_);
         }
 
         auto* ret = child.get();
@@ -52,16 +54,22 @@ class Container : public Drawable {
         return static_cast<size_t>(std::ranges::distance(GetChildren()));
     }
 
+  protected:
+    virtual void ConfigureChildDependencies(DependencyContainer& /*scope*/) {}
+
   private:
     friend class GameHost;
     friend struct TestAccess;
 
-    void loadTree() override;
+    void loadTree(const DependencyContainer& deps) override;
     void updateTree() override;
     void drawTree(std::vector<DrawInfo>& total) override;
 
     std::vector<std::unique_ptr<Drawable>> children_;
     bool hasPendingRemovals_ = false;
+
+    // is nullopt until loadTree
+    std::optional<DependencyContainer> childDeps_;
 };
 
 } // namespace panlid2

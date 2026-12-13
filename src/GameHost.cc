@@ -2,9 +2,11 @@
 #include "Renderer.hh"
 #include "SdlHandles.hh"
 #include "panlid2/GameHostConfig.hh"
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/allocation/TripleBuffer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -88,8 +90,11 @@ void GameHost::Run(std::unique_ptr<Container> game) {
 
     Renderer renderer{config_.Fps, window, device};
 
+    DependencyContainer deps;
+    deps.Cache<ITextureStore>(renderer.GetTextures());
+
     game->SetClock(clock_);
-    game->loadTree();
+    game->loadTree(deps);
     clock_->ProcessFrame(); // prevent clock fps spike at start
     TripleBuffer<std::vector<DrawInfo>> frames;
 

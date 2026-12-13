@@ -1,32 +1,26 @@
 #pragma once
 
 #include "SdlHandles.hh"
+#include "panlid2/textures/ITextureStore.hh"
+#include "panlid2/textures/Texture.hh"
 #include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_gpu.h>
 #include <cstddef>
-#include <glm/vec2.hpp>
-#include <glm/vec4.hpp>
 #include <mutex>
 #include <string_view>
 #include <vector>
 
 namespace panlid2 {
 
-struct Texture {
-    TextureKey Key;
-    glm::vec4 UvRect; // u0v0, u1v1
-    glm::ivec2 PixelSize;
-};
-
 struct GpuTexture {
     SdlGpuTextureHandle Handle{};
 };
 
-class TextureStore {
+class TextureStore : public ITextureStore {
   public:
     explicit TextureStore(SDL_GPUDevice* device);
 
-    Texture Get(std::string_view path);
+    Texture Get(std::string_view path) override;
     void UploadPendingTextures();
     // Key 0 provides a default 1x1 white texture
     [[nodiscard]] const GpuTexture* Resolve(TextureKey key) const;

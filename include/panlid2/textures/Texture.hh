@@ -1,0 +1,15 @@
+#pragma once
+
+#include "panlid2/textures/TextureKey.hh"
+#include <glm/vec2.hpp>
+#include <glm/vec4.hpp>
+
+namespace panlid2 {
+
+struct Texture {
+    TextureKey Key;
+    glm::vec4 UvRect; // u0v0, u1v1
+    glm::ivec2 PixelSize;
+};
+
+} // namespace panlid2

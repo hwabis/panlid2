@@ -1,5 +1,6 @@
 #pragma once
 
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/Container.hh"
@@ -11,7 +12,7 @@ using namespace panlid2;
 
 class SampleGame : public Container {
   protected:
-    void Load() override {
+    void Load(const DependencyContainer& deps) override {
         b_ = Add<Box>([](Box& b) {
             b.Position = {100, 100};
             b.Size = {50, 50};

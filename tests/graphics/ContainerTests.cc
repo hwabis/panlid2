@@ -1,4 +1,5 @@
 #include "TestAccess.hh"
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
@@ -31,7 +32,7 @@ class Recorder : public Container {
     std::function<void(Recorder&)> OnUpdate;
 
   protected:
-    void Load() override {
+    void Load(const DependencyContainer& /*deps*/) override {
         record("load:");
         if (OnLoad) {
             OnLoad(*this);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
@@ -50,17 +51,17 @@ class Drawable {
     void Destroy();
 
   protected:
-    // todo pass dependency container
-    virtual void Load() {}
+    virtual void Load(const DependencyContainer& /*deps*/) {}
     virtual void Update() {}
     // todo OnEvent (OnInput?)
+    // todo LoadComplete
 
     virtual std::optional<DrawInfo> CreateDrawInfo() { return std::nullopt; }
 
   private:
     friend class Container;
 
-    virtual void loadTree();
+    virtual void loadTree(const DependencyContainer& deps);
     virtual void updateTree();
     virtual void drawTree(std::vector<DrawInfo>& total);
 

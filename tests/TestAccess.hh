@@ -1,5 +1,6 @@
 #pragma once
 
+#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
@@ -8,7 +9,10 @@
 namespace panlid2 {
 
 struct TestAccess {
-    static void LoadTree(Container& c) { c.loadTree(); }
+    static void LoadTree(Container& c) {
+        const static DependencyContainer dummyDeps;
+        c.loadTree(dummyDeps);
+    }
     static void UpdateTree(Container& c) { c.updateTree(); }
     static void DrawTree(Container& c, std::vector<DrawInfo>& drawInfo) { c.drawTree(drawInfo); }
 };
