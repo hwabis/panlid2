@@ -1,6 +1,6 @@
 #include "panlid2/pipelines/PipelineStore.hh"
 #include "SdlHandles.hh"
-#include "panlid2/pipelines/Passthrough.hh"
+#include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
 #include "panlid2/pipelines/PipelineKey.hh"
 #include <SDL3/SDL_error.h>

@@ -8,8 +8,11 @@ namespace panlid2 {
 
 struct PassthroughVertex {
     glm::vec2 Position;
+    glm::vec2 Uv;
     glm::vec4 Color;
 };
+
+static_assert(sizeof(PassthroughVertex) == 32);
 
 PipelineDescription GetPassthroughPipeline();
 

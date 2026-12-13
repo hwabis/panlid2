@@ -1,5 +1,5 @@
+#include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "Passthrough.spv.h"
-#include "panlid2/pipelines/Passthrough.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
 #include <cstddef>
 
@@ -15,6 +15,9 @@ PipelineDescription GetPassthroughPipeline() {
                  .Format = VertexFormat::Float2,
                  .Offset = offsetof(PassthroughVertex, Position)},
                 {.Location = 1,
+                 .Format = VertexFormat::Float2,
+                 .Offset = offsetof(PassthroughVertex, Uv)},
+                {.Location = 2,
                  .Format = VertexFormat::Float4,
                  .Offset = offsetof(PassthroughVertex, Color)},
             },

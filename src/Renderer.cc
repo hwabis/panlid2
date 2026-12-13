@@ -3,13 +3,14 @@
 #include "ViewUniforms.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/pipelines/Passthrough.hh"
+#include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineKey.hh"
 #include "panlid2/pipelines/PipelineStore.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
+#include <array>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -27,7 +28,7 @@ namespace {
 
 constexpr int kVerticesPerDrawInfo = 6;
 
-struct SingleDraw {
+struct DrawInstructions {
     PipelineKey PipeKey;
     size_t FirstIndex{};
     int NumVertices{};
@@ -36,7 +37,7 @@ struct SingleDraw {
 struct VerticesToDraw {
     // todo ... how do we do like vector<sizeof(generic vertex)>
     std::unordered_map<PipelineKey, std::vector<PassthroughVertex>> Vertices;
-    std::vector<SingleDraw> OrderedDraws;
+    std::vector<DrawInstructions> Draws;
 };
 
 VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
@@ -55,27 +56,23 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
 
         size_t firstIndex = vertices.size();
 
-        const auto tl = info.Quad[0];
-        const auto tr = info.Quad[1];
-        const auto br = info.Quad[2];
-        const auto bl = info.Quad[3];
-        vertices.insert(vertices.end(), {
-                                            {.Position = tl, .Color = info.Color},
-                                            {.Position = br, .Color = info.Color},
-                                            {.Position = bl, .Color = info.Color},
-                                            {.Position = tl, .Color = info.Color},
-                                            {.Position = tr, .Color = info.Color},
-                                            {.Position = br, .Color = info.Color},
-                                        });
+        constexpr std::array<size_t, 6> kQuadIndices{0, 2, 3, 0, 1, 2};
+        for (size_t i : kQuadIndices) {
+            vertices.push_back({
+                .Position = info.Quad[i],
+                .Uv = info.Uv[i],
+                .Color = info.Color,
+            });
+        }
 
-        if (ret.OrderedDraws.empty() || ret.OrderedDraws.back().PipeKey != info.PipeKey) {
-            ret.OrderedDraws.push_back({
+        if (ret.Draws.empty() || ret.Draws.back().PipeKey != info.PipeKey) {
+            ret.Draws.push_back({
                 .PipeKey = info.PipeKey,
                 .FirstIndex = firstIndex,
                 .NumVertices = 0,
             });
         }
-        ret.OrderedDraws.back().NumVertices += kVerticesPerDrawInfo;
+        ret.Draws.back().NumVertices += kVerticesPerDrawInfo;
     }
 
     return ret;
@@ -169,7 +166,7 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
 
     std::optional<PipelineKey> prevPipeKey;
 
-    for (const auto& draw : toDraw.OrderedDraws) {
+    for (const auto& draw : toDraw.Draws) {
         const GpuPipeline* pipeline = pipelines_.Resolve(draw.PipeKey);
         if (pipeline == nullptr) {
             std::println(stderr, "Tried to get an unloaded pipeline!");

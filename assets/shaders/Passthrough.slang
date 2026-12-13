@@ -3,8 +3,8 @@ import ViewUniforms;
 struct VSInput
 {
     float2 Position : POS;
+    float2 Uv : UV;
     float4 Color : COLOR_RGBA;
-    // todo use rectangle pos, size, rot
 };
 
 struct VSOutput
