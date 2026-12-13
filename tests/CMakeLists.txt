@@ -1,4 +1,5 @@
 add_test_executable(panlid2-tests panlid2
+  allocation/DependencyContainerTests.cc
   allocation/TripleBufferTests.cc
   graphics/ContainerTests.cc
   graphics/DrawableTests.cc

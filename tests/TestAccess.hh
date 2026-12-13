@@ -13,6 +13,7 @@ struct TestAccess {
         const static DependencyContainer dummyDeps;
         c.loadTree(dummyDeps);
     }
+    static void LoadTree(Container& c, const DependencyContainer& deps) { c.loadTree(deps); }
     static void UpdateTree(Container& c) { c.updateTree(); }
     static void DrawTree(Container& c, std::vector<DrawInfo>& drawInfo) { c.drawTree(drawInfo); }
 };

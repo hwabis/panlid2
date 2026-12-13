@@ -100,6 +100,26 @@ void RequireNear(glm::vec2 actual, glm::vec2 expected) {
     REQUIRE_THAT(actual.y, WithinAbs(expected.y, 1e-4));
 }
 
+class ScopeContainer : public Container {
+  public:
+    std::function<void(DependencyContainer&)> OnConfigure;
+
+  protected:
+    void ConfigureChildDependencies(DependencyContainer& scope) override {
+        if (OnConfigure) {
+            OnConfigure(scope);
+        }
+    }
+};
+
+class Probe : public Drawable {
+  public:
+    int* Seen = nullptr;
+
+  protected:
+    void Load(const DependencyContainer& deps) override { Seen = deps.GetOptional<int>(); }
+};
+
 } // namespace
 
 TEST_CASE("A child removed from an unloaded container is never loaded", "[Container][AddRemove]") {
@@ -478,4 +498,80 @@ TEST_CASE("Grandchildren added inside a configure lambda load with their parent"
         const EventLog expected{"load:g"};
         REQUIRE(log == expected);
     }
+}
+
+TEST_CASE("Children see what their container caches", "[Container][Dependencies]") {
+    int value = 1;
+    auto root = std::make_unique<ScopeContainer>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
+    auto* probe = root->Add<Probe>();
+
+    TestAccess::LoadTree(*root);
+
+    CHECK(probe->Seen == &value);
+}
+
+TEST_CASE("Grandchildren see it too", "[Container][Dependencies]") {
+    int value = 1;
+    auto root = std::make_unique<ScopeContainer>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
+    auto* middle = root->Add<Container>();
+    auto* probe = middle->Add<Probe>();
+
+    TestAccess::LoadTree(*root);
+
+    CHECK(probe->Seen == &value);
+}
+
+TEST_CASE("Siblings of the caching container do not see it", "[Container][Dependencies]") {
+    int value = 1;
+    auto root = std::make_unique<Container>();
+    auto* scoped = root->Add<ScopeContainer>();
+    scoped->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
+    auto* inside = scoped->Add<Probe>();
+    auto* outside = root->Add<Probe>();
+
+    TestAccess::LoadTree(*root);
+
+    CHECK(inside->Seen == &value);
+    CHECK(outside->Seen == nullptr);
+}
+
+TEST_CASE("The nearest container's value wins", "[Container][Dependencies]") {
+    int outer = 1;
+    int inner = 2;
+    auto root = std::make_unique<ScopeContainer>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&outer); };
+    auto* nested = root->Add<ScopeContainer>();
+    nested->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&inner); };
+    auto* deep = nested->Add<Probe>();
+    auto* shallow = root->Add<Probe>();
+
+    TestAccess::LoadTree(*root);
+
+    CHECK(deep->Seen == &inner);
+    CHECK(shallow->Seen == &outer);
+}
+
+TEST_CASE("A child added after load sees the scope", "[Container][Dependencies]") {
+    int value = 1;
+    auto root = std::make_unique<ScopeContainer>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
+    TestAccess::LoadTree(*root);
+
+    auto* late = root->Add<Probe>();
+
+    CHECK(late->Seen == &value);
+}
+
+TEST_CASE("Children see the host's dependencies", "[Container][Dependencies]") {
+    int value = 1;
+    DependencyContainer hostDeps;
+    hostDeps.Cache<int>(&value);
+    auto root = std::make_unique<Container>();
+    auto* probe = root->Add<Probe>();
+
+    TestAccess::LoadTree(*root, hostDeps);
+
+    CHECK(probe->Seen == &value);
 }
