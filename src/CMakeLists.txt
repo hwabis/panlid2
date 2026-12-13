@@ -8,6 +8,7 @@ add_library(panlid2
   PipelineStore.cc
   Renderer.cc
   StopwatchClock.cc
+  TextureStore.cc
 )
 
 target_compile_definitions(panlid2 PUBLIC GLM_ENABLE_EXPERIMENTAL)
@@ -22,8 +23,8 @@ target_include_directories(panlid2
 target_link_libraries(panlid2
   PUBLIC
   SDL3::SDL3
+  SDL3_image::SDL3_image
   glm::glm
-  magic_enum::magic_enum
 )
 
 include("${PROJECT_SOURCE_DIR}/cmake/slang_shaders.cmake")

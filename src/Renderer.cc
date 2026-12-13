@@ -6,6 +6,7 @@
 #include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineKey.hh"
 #include "panlid2/pipelines/PipelineStore.hh"
+#include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
@@ -30,6 +31,7 @@ constexpr int kVerticesPerDrawInfo = 6;
 
 struct DrawInstructions {
     PipelineKey PipeKey;
+    TextureKey TexKey;
     size_t FirstIndex{};
     int NumVertices{};
 };
@@ -65,9 +67,11 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
             });
         }
 
-        if (ret.Draws.empty() || ret.Draws.back().PipeKey != info.PipeKey) {
+        if (ret.Draws.empty() || ret.Draws.back().PipeKey != info.PipeKey ||
+            ret.Draws.back().TexKey != info.TexKey) {
             ret.Draws.push_back({
                 .PipeKey = info.PipeKey,
+                .TexKey = info.TexKey,
                 .FirstIndex = firstIndex,
                 .NumVertices = 0,
             });
@@ -78,11 +82,30 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
     return ret;
 }
 
+SdlGpuSamplerHandle CreateDefaultSampler(SDL_GPUDevice* device) {
+    SDL_GPUSamplerCreateInfo samplerInfo{
+        .min_filter = SDL_GPU_FILTER_LINEAR,
+        .mag_filter = SDL_GPU_FILTER_LINEAR,
+        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
+        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+    };
+
+    SDL_GPUSampler* raw = SDL_CreateGPUSampler(device, &samplerInfo);
+    if (raw == nullptr) {
+        throw std::runtime_error(SDL_GetError());
+    }
+
+    return {device, raw};
+}
+
 } // namespace
 
 Renderer::Renderer(FrameLimit fps, SDL_Window* window, SDL_GPUDevice* device)
     : window_(window), device_(device), windowClaim_(device, window),
-      pipelines_(device, SDL_GetGPUSwapchainTextureFormat(device, window)) {
+      pipelines_(device, SDL_GetGPUSwapchainTextureFormat(device, window)), textures_(device),
+      defaultSampler_(CreateDefaultSampler(device)) {
     if (!windowClaim_) {
         std::println(stderr, "{}", SDL_GetError());
         throw std::runtime_error("");
@@ -124,6 +147,8 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     }
 
     pipelines_.BuildPendingPipelines();
+    textures_.UploadPendingTextures();
+
     auto toDraw = GetVerticesToDraw(drawInfo);
 
     SDL_GPUCommandBuffer* copyCommandBuffer = SDL_AcquireGPUCommandBuffer(device_);
@@ -187,6 +212,16 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
             .WindowSize = {w, h},
         };
         SDL_PushGPUVertexUniformData(commandBuffer, 0, &viewUniforms, sizeof(viewUniforms));
+
+        const auto* tex = textures_.Resolve(draw.TexKey);
+        if (tex == nullptr) {
+            continue;
+        }
+        SDL_GPUTextureSamplerBinding binding{
+            .texture = tex->Handle,
+            .sampler = defaultSampler_,
+        };
+        SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
 
         SDL_DrawGPUPrimitives(renderPass, draw.NumVertices, 1, draw.FirstIndex, 0);
     }

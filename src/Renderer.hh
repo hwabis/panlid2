@@ -4,6 +4,7 @@
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/pipelines/PipelineStore.hh"
+#include "panlid2/textures/TextureStore.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>
 #include <span>
@@ -23,6 +24,8 @@ class Renderer {
     SDL_GPUDevice* device_;
     SdlGpuDeviceWindowClaim windowClaim_;
     PipelineStore pipelines_;
+    TextureStore textures_;
+    SdlGpuSamplerHandle defaultSampler_;
 };
 
 } // namespace panlid2

@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_video.h>
 
 namespace panlid2 {
@@ -92,6 +93,9 @@ template <typename T, auto DestroyFunc> class SdlHandle {
         handle_ = next;
     }
 
+    // NOLINTNEXTLINE(readability-identifier-naming)
+    [[nodiscard]] T* get() const noexcept { return handle_; }
+    [[nodiscard]] T* operator->() const noexcept { return handle_; }
     operator T*() const { return handle_; }
 
   private:
@@ -100,6 +104,7 @@ template <typename T, auto DestroyFunc> class SdlHandle {
 
 using SdlWindowHandle = SdlHandle<SDL_Window, SDL_DestroyWindow>;
 using SdlGpuDeviceHandle = SdlHandle<SDL_GPUDevice, SDL_DestroyGPUDevice>;
+using SdlSurfaceHandle = SdlHandle<SDL_Surface, SDL_DestroySurface>;
 
 template <typename T, auto ReleaseFunc> class SdlGpuHandle {
   public:
@@ -143,5 +148,7 @@ using SdlGpuTransferBufferHandle =
     SdlGpuHandle<SDL_GPUTransferBuffer, SDL_ReleaseGPUTransferBuffer>;
 using SdlGpuGraphicsPipelineHandle =
     SdlGpuHandle<SDL_GPUGraphicsPipeline, SDL_ReleaseGPUGraphicsPipeline>;
+using SdlGpuTextureHandle = SdlGpuHandle<SDL_GPUTexture, SDL_ReleaseGPUTexture>;
+using SdlGpuSamplerHandle = SdlGpuHandle<SDL_GPUSampler, SDL_ReleaseGPUSampler>;
 
 } // namespace panlid2

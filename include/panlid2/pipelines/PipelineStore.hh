@@ -25,6 +25,7 @@ class PipelineStore {
 
     PipelineKey Register(const PipelineDescription& description);
     void BuildPendingPipelines();
+    // Key 0 provides a default passthrough pipeline
     [[nodiscard]] const GpuPipeline* Resolve(PipelineKey key) const;
 
   private:

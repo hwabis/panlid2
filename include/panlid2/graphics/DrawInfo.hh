@@ -18,7 +18,7 @@ struct DrawInfo {
         glm::vec2{0.0F, 1.0F},
     };
     glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
-    PipelineKey PipeKey;
+    PipelineKey PipeKey{};
     TextureKey TexKey{};
 };
 

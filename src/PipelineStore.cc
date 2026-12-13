@@ -25,7 +25,9 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
         .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
-        // convention for now... ViewUniforms at slot 0 for vert
+        // todo these counts are currently hardcoded
+        .num_samplers = static_cast<Uint32>(isVert ? 0 : 1),
+        // ViewUniforms at slot 0 for vert
         .num_uniform_buffers = static_cast<Uint32>(isVert ? 1 : 0),
     };
 

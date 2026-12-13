@@ -1,0 +1,156 @@
+#include "panlid2/textures/TextureStore.hh"
+#include "SdlHandles.hh"
+#include "panlid2/textures/TextureKey.hh"
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_surface.h>
+#include <SDL3_image/SDL_image.h>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <print>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace panlid2 {
+
+TextureStore::TextureStore(SDL_GPUDevice* device) : device_(device) {
+    SDL_Surface* raw = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGBA32);
+    if (raw == nullptr) {
+        throw std::runtime_error(SDL_GetError());
+    }
+    *static_cast<uint32_t*>(raw->pixels) = 0xFFFFFFFF;
+
+    enqueueSurface(SdlSurfaceHandle{raw});
+}
+
+Texture TextureStore::Get(std::string_view path) {
+    // todo cache paths std::unordered_map<std::string, Texture>
+
+    SdlSurfaceHandle raw{IMG_Load(std::string{path}.c_str())};
+    if (raw == nullptr) {
+        std::println(stderr, "Failed to load texture '{}': {}", path, SDL_GetError());
+        return {};
+    }
+
+    SdlSurfaceHandle rgba{SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32)};
+    if (rgba == nullptr) {
+        std::println(stderr, "Failed to convert texture '{}': {}", path, SDL_GetError());
+        return {};
+    }
+
+    return enqueueSurface(std::move(rgba));
+}
+
+void TextureStore::UploadPendingTextures() {
+    std::vector<SdlSurfaceHandle> toUpload;
+    {
+        std::scoped_lock lock{mut_};
+        if (pending_.empty()) {
+            return;
+        }
+
+        std::swap(toUpload, pending_);
+    }
+
+    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device_);
+    SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(cmd);
+
+    for (const auto& surface : toUpload) {
+        const auto width = static_cast<uint32_t>(surface->w);
+        const auto height = static_cast<uint32_t>(surface->h);
+        const uint32_t rowBytes = width * 4;
+        const uint32_t totalBytes = rowBytes * height;
+
+        SDL_GPUTextureCreateInfo texInfo{
+            .type = SDL_GPU_TEXTURETYPE_2D,
+            .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+            .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+            .width = width,
+            .height = height,
+            .layer_count_or_depth = 1,
+            .num_levels = 1,
+        };
+
+        SDL_GPUTexture* rawTex = SDL_CreateGPUTexture(device_, &texInfo);
+        if (rawTex == nullptr) {
+            std::println(stderr, "Failed to create GPU texture: {}", SDL_GetError());
+            uploaded_.push_back({}); // keep indices aligned
+            continue;
+        }
+
+        SDL_GPUTransferBufferCreateInfo transferInfo{
+            .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+            .size = totalBytes,
+        };
+        SDL_GPUTransferBuffer* transferBuf = SDL_CreateGPUTransferBuffer(device_, &transferInfo);
+        if (transferBuf == nullptr) {
+            std::println(stderr, "Failed to create transfer buffer: {}", SDL_GetError());
+            throw std::runtime_error("");
+        }
+
+        auto* dstBytes =
+            static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device_, transferBuf, false));
+        const auto* srcBytes = static_cast<const uint8_t*>(surface->pixels);
+        for (uint32_t y = 0; y < height; ++y) {
+            std::memcpy(dstBytes + (static_cast<size_t>(y * rowBytes)),
+                        srcBytes + (static_cast<size_t>(y * surface->pitch)), rowBytes);
+        }
+        SDL_UnmapGPUTransferBuffer(device_, transferBuf);
+
+        SDL_GPUTextureTransferInfo src{
+            .transfer_buffer = transferBuf,
+            .offset = 0,
+        };
+        SDL_GPUTextureRegion dst{
+            .texture = rawTex,
+            .w = width,
+            .h = height,
+            .d = 1,
+        };
+        SDL_UploadToGPUTexture(copyPass, &src, &dst, false);
+
+        SDL_ReleaseGPUTransferBuffer(device_, transferBuf);
+
+        uploaded_.push_back({.Handle = SdlGpuTextureHandle{device_, rawTex}});
+    }
+
+    SDL_EndGPUCopyPass(copyPass);
+    SDL_SubmitGPUCommandBuffer(cmd);
+}
+
+Texture TextureStore::enqueueSurface(SdlSurfaceHandle surface) {
+    std::scoped_lock lock{mut_};
+
+    const glm::ivec2 pixelSize{surface->w, surface->h};
+    pending_.push_back(std::move(surface));
+
+    return Texture{
+        .Key = {nextKey_++},
+        .UvRect = {0.0F, 0.0F, 1.0F, 1.0F},
+        .PixelSize = pixelSize,
+    };
+}
+
+const GpuTexture* TextureStore::Resolve(TextureKey key) const {
+    if (key.Key >= uploaded_.size()) {
+        std::println(stderr, "Failed to resolve texture. Key out of range");
+        return nullptr;
+    }
+
+    const auto& tex = uploaded_[key.Key];
+
+    if (tex.Handle == nullptr) {
+        return nullptr;
+    }
+
+    return &tex;
+}
+
+} // namespace panlid2
