@@ -22,13 +22,18 @@
 namespace panlid2 {
 
 TextureStore::TextureStore(SDL_GPUDevice* device) : device_(device) {
-    SDL_Surface* raw = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGBA32);
-    if (raw == nullptr) {
-        throw std::runtime_error(SDL_GetError());
-    }
-    *static_cast<uint32_t*>(raw->pixels) = 0xFFFFFFFF;
+    auto enqueueColor = [&](uint32_t color) {
+        SDL_Surface* raw = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGBA32);
+        if (raw == nullptr) {
+            throw std::runtime_error(SDL_GetError());
+        }
+        *static_cast<uint32_t*>(raw->pixels) = color;
 
-    enqueueSurface(SdlSurfaceHandle{raw});
+        return enqueueSurface(SdlSurfaceHandle{raw});
+    };
+
+    defaultWhite_ = enqueueColor(0xFFFFFFFF);
+    defaultMagenta_ = enqueueColor(0xFFFF00FF);
 }
 
 Texture TextureStore::Get(std::string_view path) {
@@ -38,13 +43,13 @@ Texture TextureStore::Get(std::string_view path) {
     SdlSurfaceHandle raw{IMG_Load(std::string{path}.c_str())};
     if (raw == nullptr) {
         std::println(stderr, "Failed to load texture '{}': {}", path, SDL_GetError());
-        return {};
+        return defaultMagenta_;
     }
 
     SdlSurfaceHandle rgba{SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32)};
     if (rgba == nullptr) {
         std::println(stderr, "Failed to convert texture '{}': {}", path, SDL_GetError());
-        return {};
+        return defaultMagenta_;
     }
 
     return enqueueSurface(std::move(rgba));

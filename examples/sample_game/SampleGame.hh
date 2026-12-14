@@ -43,6 +43,7 @@ class SampleGame : public Container {
             s.Origin = Anchor::CenterRight;
 
             // todo make the size automatically what the texture is
+            // might need autosizeaxes stuff
             s.Size = {200, 50};
             s.Tex = textures.Get("assets/textures/test.png");
         });

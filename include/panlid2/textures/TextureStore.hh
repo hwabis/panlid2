@@ -22,7 +22,8 @@ class TextureStore : public ITextureStore {
 
     Texture Get(std::string_view path) override;
     void UploadPendingTextures();
-    // Key 0 provides a default 1x1 white texture
+    // Key 0 provides a 1x1 white texture
+    // Key 1 provides a 1x1 magenta texture
     [[nodiscard]] const GpuTexture* Resolve(TextureKey key) const;
 
   private:
@@ -35,6 +36,9 @@ class TextureStore : public ITextureStore {
 
     size_t nextKey_ = 0;
     std::vector<GpuTexture> uploaded_; // index = key
+
+    Texture defaultWhite_;
+    Texture defaultMagenta_;
 };
 
 } // namespace panlid2
