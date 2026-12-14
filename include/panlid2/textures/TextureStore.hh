@@ -7,6 +7,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <cstddef>
 #include <mutex>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -39,6 +40,8 @@ class TextureStore : public ITextureStore {
 
     Texture defaultWhite_;
     Texture defaultMagenta_;
+
+    std::string basePath_;
 };
 
 } // namespace panlid2

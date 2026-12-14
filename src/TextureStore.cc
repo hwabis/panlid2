@@ -3,6 +3,7 @@
 #include "panlid2/textures/Texture.hh"
 #include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
@@ -34,15 +35,18 @@ TextureStore::TextureStore(SDL_GPUDevice* device) : device_(device) {
 
     defaultWhite_ = enqueueColor(0xFFFFFFFF);
     defaultMagenta_ = enqueueColor(0xFFFF00FF);
+
+    const char* base = SDL_GetBasePath();
+    basePath_ = (base != nullptr) ? base : "";
 }
 
 Texture TextureStore::Get(std::string_view path) {
     // todo cache paths std::unordered_map<std::string, Texture>
 
-    // todo use path relative to the exe... copy image to the build folder in cmakelists
-    SdlSurfaceHandle raw{IMG_Load(std::string{path}.c_str())};
+    std::string full = basePath_ + std::string{path};
+    SdlSurfaceHandle raw{IMG_Load(full.c_str())};
     if (raw == nullptr) {
-        std::println(stderr, "Failed to load texture '{}': {}", path, SDL_GetError());
+        std::println(stderr, "Failed to load texture '{}': {}", full, SDL_GetError());
         return defaultMagenta_;
     }
 
