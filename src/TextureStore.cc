@@ -1,5 +1,6 @@
 #include "panlid2/textures/TextureStore.hh"
 #include "SdlHandles.hh"
+#include "panlid2/textures/Texture.hh"
 #include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
