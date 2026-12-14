@@ -3,8 +3,12 @@ add_test_executable(panlid2-tests panlid2
   allocation/TripleBufferTests.cc
   graphics/ContainerTests.cc
   graphics/DrawableTests.cc
+  textures/TextureStoreTests.cc
   timing/FramedClockTests.cc
   timing/ManualClockTests.cc
   timing/StopwatchClockTests.cc
   GameHostTests.cc
 )
+
+include("${PROJECT_SOURCE_DIR}/cmake/copy_assets.cmake")
+panlid_copy_assets(panlid2-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets")

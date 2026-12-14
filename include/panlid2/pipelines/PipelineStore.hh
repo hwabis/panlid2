@@ -17,6 +17,7 @@ struct GpuPipeline {
     PipelineDescription Desc;
 };
 
+// todo IPipelineStore, move this out of headers, to src
 class PipelineStore {
   public:
     static constexpr size_t kMaxVertexBufferSize = 4ZU * 1024 * 1024;

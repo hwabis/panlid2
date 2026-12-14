@@ -1,4 +1,4 @@
-#include "panlid2/textures/TextureStore.hh"
+#include "TextureStore.hh"
 #include "SdlHandles.hh"
 #include "panlid2/textures/Texture.hh"
 #include "panlid2/textures/TextureKey.hh"
