@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <mutex>
 #include <string>
-#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace panlid2 {
@@ -21,7 +21,7 @@ class TextureStore : public ITextureStore {
   public:
     explicit TextureStore(SDL_GPUDevice* device);
 
-    Texture Get(std::string_view path) override;
+    Texture Get(std::string path) override;
     void UploadPendingTextures();
     // Key 0 provides a 1x1 white texture
     // Key 1 provides a 1x1 magenta texture
@@ -33,15 +33,16 @@ class TextureStore : public ITextureStore {
     SDL_GPUDevice* device_;
 
     std::vector<SdlSurfaceHandle> pending_;
-    std::mutex mut_;
+    std::mutex pendingMut_;
 
     size_t nextKey_ = 0;
     std::vector<GpuTexture> uploaded_; // index = key
 
-    Texture defaultWhite_;
     Texture defaultMagenta_;
 
     std::string basePath_;
+    std::unordered_map<std::string, Texture> cachedPaths_;
+    std::mutex cacheMut_;
 };
 
 } // namespace panlid2

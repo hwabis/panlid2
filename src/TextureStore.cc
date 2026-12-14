@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <optional>
 #include <print>
 #include <stdexcept>
 #include <string>
@@ -33,36 +34,53 @@ TextureStore::TextureStore(SDL_GPUDevice* device) : device_(device) {
         return enqueueSurface(SdlSurfaceHandle{raw});
     };
 
-    defaultWhite_ = enqueueColor(0xFFFFFFFF);
+    enqueueColor(0xFFFFFFFF);
     defaultMagenta_ = enqueueColor(0xFFFF00FF);
 
     const char* base = SDL_GetBasePath();
     basePath_ = (base != nullptr) ? base : "";
 }
 
-Texture TextureStore::Get(std::string_view path) {
-    // todo cache paths std::unordered_map<std::string, Texture>
-
-    std::string full = basePath_ + std::string{path};
-    SdlSurfaceHandle raw{IMG_Load(full.c_str())};
-    if (raw == nullptr) {
-        std::println(stderr, "Failed to load texture '{}': {}", full, SDL_GetError());
-        return defaultMagenta_;
+Texture TextureStore::Get(std::string path) {
+    {
+        std::scoped_lock lock{cacheMut_};
+        if (auto it = cachedPaths_.find(path); it != cachedPaths_.end()) {
+            return it->second;
+        }
     }
 
-    SdlSurfaceHandle rgba{SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32)};
-    if (rgba == nullptr) {
-        std::println(stderr, "Failed to convert texture '{}': {}", path, SDL_GetError());
-        return defaultMagenta_;
+    auto loadRgba = [&]() -> std::optional<SdlSurfaceHandle> {
+        std::string full = basePath_ + path;
+        SdlSurfaceHandle raw{IMG_Load(full.c_str())};
+        if (raw == nullptr) {
+            std::println(stderr, "Failed to load texture '{}': {}", full, SDL_GetError());
+            return std::nullopt;
+        }
+
+        SdlSurfaceHandle rgba{SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32)};
+        if (rgba == nullptr) {
+            std::println(stderr, "Failed to convert texture '{}': {}", full, SDL_GetError());
+            return std::nullopt;
+        }
+
+        return rgba;
+    };
+
+    Texture ret = defaultMagenta_;
+
+    if (auto surface = loadRgba()) {
+        ret = enqueueSurface(std::move(*surface));
     }
 
-    return enqueueSurface(std::move(rgba));
+    std::scoped_lock lock{cacheMut_};
+    auto [it, _] = cachedPaths_.try_emplace(std::move(path), ret);
+    return it->second;
 }
 
 void TextureStore::UploadPendingTextures() {
     std::vector<SdlSurfaceHandle> toUpload;
     {
-        std::scoped_lock lock{mut_};
+        std::scoped_lock lock{pendingMut_};
         if (pending_.empty()) {
             return;
         }
@@ -137,7 +155,7 @@ void TextureStore::UploadPendingTextures() {
 }
 
 Texture TextureStore::enqueueSurface(SdlSurfaceHandle surface) {
-    std::scoped_lock lock{mut_};
+    std::scoped_lock lock{pendingMut_};
 
     const glm::ivec2 pixelSize{surface->w, surface->h};
     pending_.push_back(std::move(surface));
