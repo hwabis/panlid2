@@ -93,13 +93,12 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     DependencyContainer deps;
     deps.Cache<ITextureStore>(renderer.GetTextures());
 
-    game->SetClock(clock_);
-    game->loadTree(deps);
-
     int w = 0;
     int h = 0;
     SDL_GetWindowSizeInPixels(window, &w, &h);
     game->Size = {static_cast<float>(w), static_cast<float>(h)};
+    game->SetClock(clock_);
+    game->loadTree(deps);
 
     clock_->ProcessFrame(); // prevent clock fps spike at start
     TripleBuffer<std::vector<DrawInfo>> frames;
