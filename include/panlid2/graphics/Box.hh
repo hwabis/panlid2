@@ -1,15 +1,9 @@
 #pragma once
 
-#include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/graphics/Drawable.hh"
-#include <optional>
+#include "Sprite.hh"
 
 namespace panlid2 {
 
-// todo actually inherits sprite
-class Box : public Drawable {
-  protected:
-    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo() const override;
-};
+class Box : public Sprite {};
 
 } // namespace panlid2

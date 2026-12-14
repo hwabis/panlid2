@@ -1,5 +1,4 @@
 add_library(panlid2
-  Box.cc
   Container.cc
   Drawable.cc
   FramedClock.cc

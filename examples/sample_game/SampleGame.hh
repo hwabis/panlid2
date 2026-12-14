@@ -19,6 +19,7 @@ class SampleGame : public Container {
             b.Position = {100, 100};
             b.Size = {50, 50};
             b.Origin = Anchor::Center;
+            b.Color = {0, 0, 1, 1};
         });
 
         Add<Container>([](Container& c) {

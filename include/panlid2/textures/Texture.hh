@@ -8,8 +8,8 @@ namespace panlid2 {
 
 struct Texture {
     TextureKey Key;
-    glm::vec4 UvRect; // u0v0, u1v1
-    glm::ivec2 PixelSize;
+    glm::vec4 UvRect{0.0F, 0.0F, 1.0F, 1.0F}; // u0v0, u1v1
+    glm::ivec2 PixelSize{};
 };
 
 } // namespace panlid2
