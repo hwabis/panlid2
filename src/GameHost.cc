@@ -8,6 +8,7 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
+#include "panlid2/timing/ThrottledFrameClock.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gpu.h>
@@ -41,6 +42,45 @@ SDL_WindowFlags ToSdl(WindowMode mode) {
     std::unreachable();
 }
 
+float GetWindowRefreshRate(SDL_Window* window) {
+    constexpr float kFallbackHz = 60.0F;
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+
+    if (display == 0) {
+        return kFallbackHz;
+    }
+
+    if (const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display);
+        mode != nullptr && mode->refresh_rate > 0.0F) {
+        return mode->refresh_rate;
+    }
+
+    return kFallbackHz;
+}
+
+double GetUpdateRefreshRate(float displayRefreshRate, FrameLimit frameLimit) {
+    switch (frameLimit) {
+    case FrameLimit::VSync:
+    case FrameLimit::Refresh2x:
+        return 4 * displayRefreshRate;
+    case FrameLimit::Refresh4x:
+        return 8 * displayRefreshRate;
+    }
+    std::unreachable();
+}
+
+double GetRenderRefreshRate(float displayRefreshRate, FrameLimit frameLimit) {
+    switch (frameLimit) {
+    case FrameLimit::VSync:
+        return displayRefreshRate; // SDL throttles itself for VSync but let's return this anyway
+    case FrameLimit::Refresh2x:
+        return 2 * displayRefreshRate;
+    case FrameLimit::Refresh4x:
+        return 4 * displayRefreshRate;
+    }
+    std::unreachable();
+}
+
 void PollEvents(bool& running, bool& threadingModeChangeRequested) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -55,13 +95,18 @@ void PollEvents(bool& running, bool& threadingModeChangeRequested) {
 
 } // namespace
 
-GameHost::GameHost(GameHostConfig config) : config_(std::move(config)) { stopwatch_.Resume(); }
+GameHost::GameHost(GameHostConfig config) : GameHost(std::move(config), nullptr) {}
 
-GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> customClock)
-    : config_(std::move(config)), clock_(std::move(customClock)) {
-    if (clock_ == nullptr) {
-        std::println(stderr, "Host clock cannot be nullptr");
-        throw std::runtime_error("");
+GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> customUpdateClock)
+    : config_(std::move(config)) {
+    stopwatch_.Resume();
+
+    if (customUpdateClock == nullptr) {
+        auto throttled = std::make_shared<ThrottledFrameClock>(&stopwatch_);
+        throttledUpdateClock_ = throttled.get();
+        updateClock_ = std::move(throttled);
+    } else {
+        updateClock_ = std::move(customUpdateClock);
     }
 }
 
@@ -82,6 +127,15 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         return;
     }
 
+    const float displayRefreshRate = GetWindowRefreshRate(window);
+    if (throttledUpdateClock_ != nullptr) {
+        throttledUpdateClock_->SetMaxUpdateHz(
+            GetUpdateRefreshRate(displayRefreshRate, config_.Fps));
+        throttledUpdateClock_->Throttling = (config_.ThreadMode == ThreadingMode::MultiThreaded);
+    }
+    renderClock_->SetMaxUpdateHz(GetRenderRefreshRate(displayRefreshRate, config_.Fps));
+    // todo handle changing rate frame limit in-game with a keybind (just like with presentmode)
+
     SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan")};
     if (device == nullptr) {
         std::println(stderr, "{}", SDL_GetError());
@@ -98,14 +152,15 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     SDL_GetWindowSizeInPixels(window, &w, &h);
     // todo re-set size whenever window size changes
     game->Size = {static_cast<float>(w), static_cast<float>(h)};
-    game->SetClock(clock_);
+    game->SetClock(updateClock_);
     game->loadTree(deps);
 
-    clock_->ProcessFrame(); // prevent clock fps spike at start
+    // todo this might not be the right way to prevent burst.. also check renderClock
+    updateClock_->ProcessFrame(); // prevent clock fps spike at start
     TripleBuffer<std::vector<DrawInfo>> frames;
 
     auto updateFrame = [&] {
-        clock_->ProcessFrame();
+        updateClock_->ProcessFrame();
         game->updateTree();
         auto& info = frames.GetForWrite();
         info.clear();
@@ -119,9 +174,6 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         updateThread = std::jthread([&](const std::stop_token& st) {
             while (!st.stop_requested()) {
                 updateFrame();
-
-                // todo remove when we get throttled clock. throttle it to (config fps * 2)
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
         });
     };
@@ -137,6 +189,10 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     bool running = true;
 
     while (running) {
+        // todo check active fps mode, not from starting config. first check if change requested...
+        renderClock_->Throttling = (config_.Fps != FrameLimit::VSync);
+        renderClock_->ProcessFrame();
+
         PollEvents(running, threadingModeChangeRequested);
 
         if (threadingModeChangeRequested) {
@@ -144,11 +200,17 @@ void GameHost::Run(std::unique_ptr<Container> game) {
             switch (activeThreadingMode) {
             case ThreadingMode::SingleThreaded:
                 activeThreadingMode = ThreadingMode::MultiThreaded;
+                if (throttledUpdateClock_ != nullptr) {
+                    throttledUpdateClock_->Throttling = true;
+                }
                 startUpdateThread();
                 break;
             case ThreadingMode::MultiThreaded:
                 activeThreadingMode = ThreadingMode::SingleThreaded;
                 updateThread = {};
+                if (throttledUpdateClock_ != nullptr) {
+                    throttledUpdateClock_->Throttling = false;
+                }
                 break;
             }
 

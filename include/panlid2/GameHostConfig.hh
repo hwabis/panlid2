@@ -11,15 +11,15 @@ enum class WindowMode : std::uint8_t {
     Fullscreen,
 };
 
+enum class ThreadingMode : std::uint8_t {
+    SingleThreaded,
+    MultiThreaded,
+};
+
 enum class FrameLimit : std::uint8_t {
     VSync,
     Refresh2x,
     Refresh4x,
-};
-
-enum class ThreadingMode : std::uint8_t {
-    SingleThreaded,
-    MultiThreaded,
 };
 
 struct GameHostConfig {

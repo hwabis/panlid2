@@ -2,9 +2,9 @@
 
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/Container.hh"
-#include "panlid2/timing/FramedClock.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/StopwatchClock.hh"
+#include "panlid2/timing/ThrottledFrameClock.hh"
 #include <memory>
 
 namespace panlid2 {
@@ -12,7 +12,7 @@ namespace panlid2 {
 class GameHost {
   public:
     explicit GameHost(GameHostConfig config);
-    GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> customClock);
+    GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> customUpdateClock);
 
     GameHost(const GameHost&) = delete;
     GameHost& operator=(const GameHost&) = delete;
@@ -24,7 +24,12 @@ class GameHost {
   private:
     GameHostConfig config_;
     StopwatchClock stopwatch_;
-    std::shared_ptr<IFrameBasedClock> clock_ = std::make_shared<FramedClock>(&stopwatch_);
+
+    std::shared_ptr<IFrameBasedClock> updateClock_;
+    ThrottledFrameClock* throttledUpdateClock_ = nullptr; // stays nullptr if custom clock passed
+
+    std::shared_ptr<ThrottledFrameClock> renderClock_ =
+        std::make_shared<ThrottledFrameClock>(&stopwatch_);
 };
 
 } // namespace panlid2

@@ -21,6 +21,9 @@ class FramedClock : public IFrameBasedClock {
     [[nodiscard]] double GetFramesPerSecond() const override;
     void ProcessFrame() override;
 
+  protected:
+    void SampleSource() { currentTime_ = source_->GetTime(); }
+
   private:
     IClock* source_ = nullptr;
     std::chrono::duration<double, std::milli> currentTime_{};

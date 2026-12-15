@@ -9,6 +9,7 @@ add_library(panlid2
   Sprite.cc
   StopwatchClock.cc
   TextureStore.cc
+  ThrottledFrameClock.cc
 )
 
 target_compile_definitions(panlid2 PUBLIC GLM_ENABLE_EXPERIMENTAL)
