@@ -4,7 +4,6 @@
 #include "panlid2/timing/ManualClock.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
-#include <stdexcept>
 
 using namespace panlid2;
 
