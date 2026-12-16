@@ -2,6 +2,7 @@
 #include "panlid2/timing/FramedClock.hh"
 #include "panlid2/timing/IClock.hh"
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <print>
 #include <stdexcept>
@@ -13,7 +14,9 @@ ThrottledFrameClock::ThrottledFrameClock(IClock* source, double maxUpdateHz) : F
     SetMaxUpdateHz(maxUpdateHz);
 }
 
-double ThrottledFrameClock::GetMaxUpdateHz() const { return maxUpdateHz_; }
+double ThrottledFrameClock::GetMaxUpdateHz() const {
+    return maxUpdateHz_.load(std::memory_order_relaxed);
+}
 
 void ThrottledFrameClock::SetMaxUpdateHz(double hz) {
     if (hz < 0.0) {
@@ -21,7 +24,7 @@ void ThrottledFrameClock::SetMaxUpdateHz(double hz) {
         throw std::runtime_error("");
     }
 
-    maxUpdateHz_ = hz;
+    maxUpdateHz_.store(hz, std::memory_order_relaxed);
 }
 
 ThrottledFrameClock::Millis ThrottledFrameClock::GetTimeSlept() const { return timeSlept_; }
@@ -29,15 +32,17 @@ ThrottledFrameClock::Millis ThrottledFrameClock::GetTimeSlept() const { return t
 void ThrottledFrameClock::ProcessFrame() {
     FramedClock::ProcessFrame();
 
-    if (Throttling && maxUpdateHz_ > 0.0) {
-        throttle();
+    double maxUpdateHz = maxUpdateHz_.load();
+
+    if (Throttling && maxUpdateHz > 0.0) {
+        throttle(maxUpdateHz);
     } else {
         timeSlept_ = Millis::zero();
     }
 }
 
-void ThrottledFrameClock::throttle() {
-    const Millis targetFrameTime{1000.0 / maxUpdateHz_};
+void ThrottledFrameClock::throttle(double maxUpdateHz) {
+    const Millis targetFrameTime{1000.0 / maxUpdateHz};
     const Millis excessFrameTime = targetFrameTime - GetDeltaTime();
     const Millis sleepTarget = std::max(Millis::zero(), excessFrameTime + accumulatedSleepError_);
 

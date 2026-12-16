@@ -1,6 +1,7 @@
 #include "panlid2/GameHost.hh"
 #include "Renderer.hh"
 #include "SdlHandles.hh"
+#include "UpdateThread.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/allocation/TripleBuffer.hh"
@@ -16,13 +17,10 @@
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
-#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <print>
 #include <stdexcept>
-#include <stop_token>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -42,7 +40,7 @@ SDL_WindowFlags ToSdl(WindowMode mode) {
     std::unreachable();
 }
 
-float GetWindowRefreshRate(SDL_Window* window) {
+float GetMonitorRefreshRate(SDL_Window* window) {
     constexpr float kFallbackHz = 60.0F;
     const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
 
@@ -81,14 +79,19 @@ double GetRenderRefreshRate(float displayRefreshRate, FrameLimit frameLimit) {
     std::unreachable();
 }
 
-void PollEvents(bool& running, bool& threadingModeChangeRequested) {
+void PollEvents(bool& running, bool& threadingModeChangeRequested,
+                bool& frameLimitChangeRequested) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+        // todo handle nothing here, pump all to update thread
         if (event.type == SDL_EVENT_QUIT) {
             running = false;
         }
         if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F2) {
             threadingModeChangeRequested = true;
+        }
+        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F3) {
+            frameLimitChangeRequested = true;
         }
     }
 }
@@ -127,14 +130,8 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         return;
     }
 
-    const float displayRefreshRate = GetWindowRefreshRate(window);
-    if (throttledUpdateClock_ != nullptr) {
-        throttledUpdateClock_->SetMaxUpdateHz(
-            GetUpdateRefreshRate(displayRefreshRate, config_.Fps));
-        throttledUpdateClock_->Throttling = (config_.ThreadMode == ThreadingMode::MultiThreaded);
-    }
-    renderClock_->SetMaxUpdateHz(GetRenderRefreshRate(displayRefreshRate, config_.Fps));
-    // todo handle changing rate frame limit in-game with a keybind (just like with presentmode)
+    float monitorRefreshRate = GetMonitorRefreshRate(window);
+    setNewClockHz(monitorRefreshRate, config_.Fps);
 
     SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan")};
     if (device == nullptr) {
@@ -155,84 +152,66 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     game->SetClock(updateClock_);
     game->loadTree(deps);
 
-    // todo this might not be the right way to prevent burst.. also check renderClock
     updateClock_->ProcessFrame(); // prevent clock fps spike at start
-    TripleBuffer<std::vector<DrawInfo>> frames;
+    TripleBuffer<std::vector<DrawInfo>> drawBuf;
 
-    auto updateFrame = [&] {
-        updateClock_->ProcessFrame();
-        game->updateTree();
-        auto& info = frames.GetForWrite();
-        info.clear();
-        game->drawTree(info);
-        frames.Publish();
-    };
-
-    std::jthread updateThread;
-
-    auto startUpdateThread = [&] {
-        updateThread = std::jthread([&](const std::stop_token& st) {
-            while (!st.stop_requested()) {
-                updateFrame();
-            }
-        });
-    };
+    UpdateThread updateThread{config_.ThreadMode, &drawBuf, game.get(), updateClock_.get(),
+                              throttledUpdateClock_};
 
     ThreadingMode activeThreadingMode = config_.ThreadMode;
     bool threadingModeChangeRequested = false;
+    FrameLimit activeFrameLimit = config_.Fps;
+    bool frameLimitChangeRequested = false;
 
-    if (activeThreadingMode == ThreadingMode::MultiThreaded) {
-        startUpdateThread();
-    }
-
-    std::vector<DrawInfo>* prevFrames = nullptr;
     bool running = true;
 
     while (running) {
-        // todo check active fps mode, not from starting config. first check if change requested...
-        renderClock_->Throttling = (config_.Fps != FrameLimit::VSync);
         renderClock_->ProcessFrame();
 
-        PollEvents(running, threadingModeChangeRequested);
+        PollEvents(running, threadingModeChangeRequested, frameLimitChangeRequested);
 
         if (threadingModeChangeRequested) {
-            std::println("Threading mode changed");
-            switch (activeThreadingMode) {
-            case ThreadingMode::SingleThreaded:
-                activeThreadingMode = ThreadingMode::MultiThreaded;
-                if (throttledUpdateClock_ != nullptr) {
-                    throttledUpdateClock_->Throttling = true;
-                }
-                startUpdateThread();
+            activeThreadingMode = (activeThreadingMode == ThreadingMode::SingleThreaded)
+                                      ? ThreadingMode::MultiThreaded
+                                      : ThreadingMode::SingleThreaded;
+            updateThread.SetThreadingMode(activeThreadingMode);
+            threadingModeChangeRequested = false;
+            std::println("Threading mode cycled");
+        }
+
+        if (frameLimitChangeRequested) {
+            switch (activeFrameLimit) {
+            case FrameLimit::VSync:
+                activeFrameLimit = FrameLimit::Refresh2x;
                 break;
-            case ThreadingMode::MultiThreaded:
-                activeThreadingMode = ThreadingMode::SingleThreaded;
-                updateThread = {};
-                if (throttledUpdateClock_ != nullptr) {
-                    throttledUpdateClock_->Throttling = false;
-                }
+            case FrameLimit::Refresh2x:
+                activeFrameLimit = FrameLimit::Refresh4x;
+                break;
+            case FrameLimit::Refresh4x:
+                activeFrameLimit = FrameLimit::VSync;
                 break;
             }
 
-            threadingModeChangeRequested = false;
+            setNewClockHz(monitorRefreshRate, activeFrameLimit);
+            frameLimitChangeRequested = false;
+            std::println("Frame limit cycled");
         }
 
         if (activeThreadingMode == ThreadingMode::SingleThreaded) {
-            updateFrame();
+            updateThread.Tick();
         }
 
-        auto* newFrames = frames.Read();
-
-        if (newFrames != nullptr) {
-            prevFrames = newFrames;
-        }
-
-        if (prevFrames != nullptr) {
-            renderer.Render(*prevFrames);
-        } else {
-            renderer.Render({}); // nothing published yet
-        }
+        renderer.Render(updateThread.ReadFrame());
     }
+}
+
+void GameHost::setNewClockHz(float monitorRefreshRate, FrameLimit newLimit) {
+    if (throttledUpdateClock_ != nullptr) {
+        throttledUpdateClock_->SetMaxUpdateHz(GetUpdateRefreshRate(monitorRefreshRate, newLimit));
+    }
+
+    renderClock_->SetMaxUpdateHz(GetRenderRefreshRate(monitorRefreshRate, newLimit));
+    renderClock_->Throttling = (newLimit != FrameLimit::VSync);
 }
 
 } // namespace panlid2

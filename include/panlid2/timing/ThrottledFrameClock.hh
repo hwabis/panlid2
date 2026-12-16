@@ -2,6 +2,7 @@
 
 #include "panlid2/timing/FramedClock.hh"
 #include "panlid2/timing/IClock.hh"
+#include <atomic>
 #include <chrono>
 #include <ratio>
 
@@ -11,7 +12,7 @@ class ThrottledFrameClock : public FramedClock {
   public:
     using Millis = std::chrono::duration<double, std::milli>;
 
-    bool Throttling = true;
+    std::atomic<bool> Throttling = true;
 
     explicit ThrottledFrameClock(IClock* source, double maxUpdateHz = 1000.0);
 
@@ -22,10 +23,10 @@ class ThrottledFrameClock : public FramedClock {
     void ProcessFrame() override;
 
   private:
-    void throttle();
+    void throttle(double maxUpdateHz);
     Millis sleep(Millis duration);
 
-    double maxUpdateHz_ = 1000.0;
+    std::atomic<double> maxUpdateHz_ = 1000.0;
     Millis timeSlept_{};
     Millis accumulatedSleepError_{};
 };

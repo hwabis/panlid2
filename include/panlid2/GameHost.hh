@@ -30,6 +30,8 @@ class GameHost {
 
     std::shared_ptr<ThrottledFrameClock> renderClock_ =
         std::make_shared<ThrottledFrameClock>(&stopwatch_);
+
+    void setNewClockHz(float monitorRefreshRate, FrameLimit newLimit);
 };
 
 } // namespace panlid2

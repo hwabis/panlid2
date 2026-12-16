@@ -59,6 +59,7 @@ class Container : public Drawable {
 
   private:
     friend class GameHost;
+    friend class UpdateThread;
     friend struct TestAccess;
 
     void loadTree(const DependencyContainer& deps) override;

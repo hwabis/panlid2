@@ -1,0 +1,87 @@
+#include "UpdateThread.hh"
+#include "panlid2/GameHostConfig.hh"
+#include "panlid2/allocation/TripleBuffer.hh"
+#include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/timing/IFrameBasedClock.hh"
+#include "panlid2/timing/ThrottledFrameClock.hh"
+#include <cstdio>
+#include <print>
+#include <stdexcept>
+#include <stop_token>
+#include <thread>
+#include <vector>
+
+namespace panlid2 {
+
+UpdateThread::UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>* drawBuf,
+                           Container* game, IFrameBasedClock* clock, ThrottledFrameClock* throttled)
+    : mode_(mode), drawBuf_(drawBuf), game_(game), clock_(clock), throttled_(throttled) {
+    if (game == nullptr) {
+        std::println(stderr, "Game cannot be nullptr");
+        throw std::runtime_error("");
+    }
+
+    if (clock == nullptr) {
+        std::println(stderr, "Clock cannot be nullptr");
+        throw std::runtime_error("");
+    }
+
+    SetThreadingMode(mode); // starts thread if multithreaded
+}
+
+void UpdateThread::Tick() {
+    if (mode_ == ThreadingMode::MultiThreaded) {
+        std::println(stderr, "Cannot tick manually while in multithreaded");
+        throw std::runtime_error("");
+    }
+
+    tick();
+}
+
+const std::vector<DrawInfo>& UpdateThread::ReadFrame() {
+    if (const auto* fresh = drawBuf_->Read(); fresh != nullptr) {
+        prevFrame_ = fresh;
+    }
+
+    return prevFrame_ != nullptr ? *prevFrame_ : empty_;
+}
+
+void UpdateThread::SetThreadingMode(ThreadingMode mode) {
+    if (mode == ThreadingMode::MultiThreaded) {
+        if (throttled_ != nullptr) {
+            throttled_->Throttling = true;
+        }
+
+        if (!thread_.joinable()) {
+            startThread();
+        }
+    } else {
+        thread_ = {};
+
+        if (throttled_ != nullptr) {
+            throttled_->Throttling = false;
+        }
+    }
+
+    mode_ = mode;
+}
+
+void UpdateThread::tick() {
+    clock_->ProcessFrame();
+    game_->updateTree();
+    auto& info = drawBuf_->GetForWrite();
+    info.clear();
+    game_->drawTree(info);
+    drawBuf_->Publish();
+}
+
+void UpdateThread::startThread() {
+    thread_ = std::jthread([this](const std::stop_token& st) {
+        while (!st.stop_requested()) {
+            tick();
+        }
+    });
+}
+
+} // namespace panlid2

@@ -1,0 +1,41 @@
+#pragma once
+
+#include "panlid2/GameHostConfig.hh"
+#include "panlid2/allocation/TripleBuffer.hh"
+#include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/timing/IFrameBasedClock.hh"
+#include "panlid2/timing/ThrottledFrameClock.hh"
+#include <thread>
+#include <vector>
+
+namespace panlid2 {
+
+class UpdateThread {
+  public:
+    UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>* drawBuf, Container* game,
+                 IFrameBasedClock* clock, ThrottledFrameClock* throttled = nullptr);
+
+    // May only be called in singlethread mode
+    void Tick();
+    [[nodiscard]] const std::vector<DrawInfo>& ReadFrame();
+    void SetThreadingMode(ThreadingMode mode);
+
+  private:
+    void tick();
+    void startThread();
+
+    ThreadingMode mode_;
+
+    TripleBuffer<std::vector<DrawInfo>>* drawBuf_;
+    const std::vector<DrawInfo>* prevFrame_ = nullptr;
+    const std::vector<DrawInfo> empty_;
+
+    Container* game_;
+    IFrameBasedClock* clock_;
+    ThrottledFrameClock* throttled_;
+
+    std::jthread thread_;
+};
+
+} // namespace panlid2
