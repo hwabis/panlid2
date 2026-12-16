@@ -9,9 +9,9 @@ namespace panlid2 {
 
 class FramedClock : public IFrameBasedClock {
   public:
-    explicit FramedClock(IClock* source);
+    explicit FramedClock(IClock& source);
 
-    void ChangeSource(IClock* source);
+    void ChangeSource(IClock& source);
 
     [[nodiscard]] std::chrono::duration<double, std::milli> GetTime() const override;
     [[nodiscard]] double GetRate() const override;
@@ -25,7 +25,7 @@ class FramedClock : public IFrameBasedClock {
     void SampleSource() { currentTime_ = source_->GetTime(); }
 
   private:
-    IClock* source_ = nullptr;
+    IClock* source_;
     std::chrono::duration<double, std::milli> currentTime_{};
     std::chrono::duration<double, std::milli> lastTime_{};
 

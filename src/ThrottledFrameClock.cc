@@ -10,7 +10,7 @@
 
 namespace panlid2 {
 
-ThrottledFrameClock::ThrottledFrameClock(IClock* source, double maxUpdateHz) : FramedClock(source) {
+ThrottledFrameClock::ThrottledFrameClock(IClock& source, double maxUpdateHz) : FramedClock(source) {
     SetMaxUpdateHz(maxUpdateHz);
 }
 

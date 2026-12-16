@@ -15,7 +15,7 @@ using namespace panlid2;
 class SampleGame : public Container {
   protected:
     void Load(const DependencyContainer& deps) override {
-        b_ = Add<Box>([](Box& b) {
+        b_ = &Add<Box>([](Box& b) {
             b.Position = {100, 100};
             b.Size = {50, 50};
             b.Origin = Anchor::Center;
@@ -56,5 +56,5 @@ class SampleGame : public Container {
     }
 
   private:
-    Box* b_{};
+    Box* b_ = nullptr;
 };

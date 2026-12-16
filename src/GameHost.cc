@@ -105,7 +105,7 @@ GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> cust
     stopwatch_.Resume();
 
     if (customUpdateClock == nullptr) {
-        auto throttled = std::make_shared<ThrottledFrameClock>(&stopwatch_);
+        auto throttled = std::make_shared<ThrottledFrameClock>(stopwatch_);
         throttledUpdateClock_ = throttled.get();
         updateClock_ = std::move(throttled);
     } else {
@@ -155,7 +155,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     updateClock_->ProcessFrame(); // prevent clock fps spike at start
     TripleBuffer<std::vector<DrawInfo>> drawBuf;
 
-    UpdateThread updateThread{config_.ThreadMode, &drawBuf, game.get(), updateClock_.get(),
+    UpdateThread updateThread{config_.ThreadMode, drawBuf, *game, *updateClock_,
                               throttledUpdateClock_};
 
     bool threadingModeChangeRequested = false;

@@ -14,7 +14,7 @@ class ThrottledFrameClock : public FramedClock {
 
     std::atomic<bool> Throttling = true;
 
-    explicit ThrottledFrameClock(IClock* source, double maxUpdateHz = 1000.0);
+    explicit ThrottledFrameClock(IClock& source, double maxUpdateHz = 1000.0);
 
     [[nodiscard]] double GetMaxUpdateHz() const;
     void SetMaxUpdateHz(double hz);

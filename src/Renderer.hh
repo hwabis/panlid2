@@ -18,7 +18,7 @@ class Renderer {
     ~Renderer();
 
     void Render(std::span<const DrawInfo> drawInfo);
-    [[nodiscard]] ITextureStore* GetTextures() { return &textures_; }
+    [[nodiscard]] ITextureStore& GetTextures() { return textures_; }
 
     [[nodiscard]] FrameLimit SetFrameLimit(FrameLimit limit);
 

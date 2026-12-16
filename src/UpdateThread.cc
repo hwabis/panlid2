@@ -5,28 +5,15 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
-#include <cstdio>
-#include <print>
-#include <stdexcept>
 #include <stop_token>
 #include <thread>
 #include <vector>
 
 namespace panlid2 {
 
-UpdateThread::UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>* drawBuf,
-                           Container* game, IFrameBasedClock* clock, ThrottledFrameClock* throttled)
-    : mode_(mode), drawBuf_(drawBuf), game_(game), clock_(clock), throttled_(throttled) {
-    if (game == nullptr) {
-        std::println(stderr, "Game cannot be nullptr");
-        throw std::runtime_error("");
-    }
-
-    if (clock == nullptr) {
-        std::println(stderr, "Clock cannot be nullptr");
-        throw std::runtime_error("");
-    }
-
+UpdateThread::UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>& drawBuf,
+                           Container& game, IFrameBasedClock& clock, ThrottledFrameClock* throttled)
+    : mode_(mode), drawBuf_(&drawBuf), game_(&game), clock_(&clock), throttled_(throttled) {
     SetThreadingMode(mode);
 }
 

@@ -6,15 +6,11 @@
 using namespace panlid2;
 using namespace std::chrono_literals;
 
-TEST_CASE("FramedClock rejects a null source", "[FramedClock]") {
-    REQUIRE_THROWS(FramedClock{nullptr});
-}
-
 TEST_CASE("FramedClock starts at the source's time with no delta", "[FramedClock]") {
     ManualClock source;
     source.SetTime(1000ms);
 
-    FramedClock framed{&source};
+    FramedClock framed{source};
 
     REQUIRE(framed.GetTime() == 1000ms);
     REQUIRE(framed.GetDeltaTime() == 0ms);
@@ -22,7 +18,7 @@ TEST_CASE("FramedClock starts at the source's time with no delta", "[FramedClock
 
 TEST_CASE("FramedClock time is frozen until ProcessFrame", "[FramedClock]") {
     ManualClock source;
-    FramedClock framed{&source};
+    FramedClock framed{source};
 
     source.Advance(16ms);
 
@@ -37,7 +33,7 @@ TEST_CASE("FramedClock time is frozen until ProcessFrame", "[FramedClock]") {
 
 TEST_CASE("FramedClock delta is the time since the previous frame", "[FramedClock]") {
     ManualClock source;
-    FramedClock framed{&source};
+    FramedClock framed{source};
 
     source.Advance(16ms);
     framed.ProcessFrame();
@@ -50,7 +46,7 @@ TEST_CASE("FramedClock delta is the time since the previous frame", "[FramedCloc
 
 TEST_CASE("FramedClock delta is zero when the source did not move", "[FramedClock]") {
     ManualClock source;
-    FramedClock framed{&source};
+    FramedClock framed{source};
 
     source.Advance(16ms);
     framed.ProcessFrame();
@@ -62,7 +58,7 @@ TEST_CASE("FramedClock delta is zero when the source did not move", "[FramedCloc
 
 TEST_CASE("FramedClock delta is negative after the source seeks backwards", "[FramedClock]") {
     ManualClock source;
-    FramedClock framed{&source};
+    FramedClock framed{source};
 
     source.SetTime(100ms);
     framed.ProcessFrame();
@@ -75,13 +71,13 @@ TEST_CASE("FramedClock delta is negative after the source seeks backwards", "[Fr
 
 TEST_CASE("FramedClock ChangeSource resets the delta", "[FramedClock]") {
     ManualClock first;
-    FramedClock framed{&first};
+    FramedClock framed{first};
     first.Advance(500ms);
     framed.ProcessFrame();
 
     ManualClock second;
     second.SetTime(1000ms);
-    framed.ChangeSource(&second);
+    framed.ChangeSource(second);
 
     REQUIRE(framed.GetTime() == 1000ms);
     REQUIRE(framed.GetDeltaTime() == 0ms);
@@ -89,7 +85,7 @@ TEST_CASE("FramedClock ChangeSource resets the delta", "[FramedClock]") {
 
 TEST_CASE("FramedClock forwards rate and running state from the source", "[FramedClock]") {
     ManualClock source;
-    FramedClock framed{&source};
+    FramedClock framed{source};
 
     source.SetRate(2.0);
     source.SetRunning(true);

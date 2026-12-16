@@ -117,7 +117,7 @@ class Probe : public Drawable {
     int* Seen = nullptr;
 
   protected:
-    void Load(const DependencyContainer& deps) override { Seen = deps.GetOptional<int>(); }
+    void Load(const DependencyContainer& deps) override { Seen = deps.TryGet<int>(); }
 };
 
 } // namespace
@@ -125,7 +125,7 @@ class Probe : public Drawable {
 TEST_CASE("A child removed from an unloaded container is never loaded", "[Container][AddRemove]") {
     EventLog log;
     Container root;
-    auto* child = root.Add<Recorder>("a", &log);
+    auto& child = root.Add<Recorder>("a", &log);
 
     REQUIRE(root.Remove(child));
     REQUIRE(root.GetChildrenCount() == 0);
@@ -136,7 +136,7 @@ TEST_CASE("A child removed from an unloaded container is never loaded", "[Contai
 
 TEST_CASE("Remove succeeds once and fails the second time", "[Container][AddRemove]") {
     Container root;
-    auto* child = root.Add<Drawable>();
+    auto& child = root.Add<Drawable>();
 
     REQUIRE(root.Remove(child));
     REQUIRE(root.GetChildrenCount() == 0);
@@ -145,21 +145,20 @@ TEST_CASE("Remove succeeds once and fails the second time", "[Container][AddRemo
 
 TEST_CASE("Remove fails for drawables that are not direct children", "[Container][AddRemove]") {
     Container root;
-    auto* child = root.Add<Container>();
-    auto* grandchild = child->Add<Drawable>();
+    auto& child = root.Add<Container>();
+    auto& grandchild = child.Add<Drawable>();
 
     Container other;
-    auto* foreign = other.Add<Drawable>();
+    auto& foreign = other.Add<Drawable>();
 
     Drawable stray;
 
-    REQUIRE_FALSE(root.Remove(nullptr));
-    REQUIRE_FALSE(root.Remove(&stray));
+    REQUIRE_FALSE(root.Remove(stray));
     REQUIRE_FALSE(root.Remove(foreign));
     REQUIRE_FALSE(root.Remove(grandchild));
 
     REQUIRE(root.GetChildrenCount() == 1);
-    REQUIRE(child->GetChildrenCount() == 1);
+    REQUIRE(child.GetChildrenCount() == 1);
     REQUIRE(other.GetChildrenCount() == 1);
 }
 
@@ -167,13 +166,13 @@ TEST_CASE("Clear removes immediate children and leaves their own children alone"
           "[Container][AddRemove]") {
     Container root;
     root.Add<Drawable>();
-    auto* nested = root.Add<Container>();
-    nested->Add<Drawable>();
+    auto& nested = root.Add<Container>();
+    nested.Add<Drawable>();
 
     root.Clear();
 
     REQUIRE(root.GetChildrenCount() == 0);
-    REQUIRE(nested->GetChildrenCount() == 1);
+    REQUIRE(nested.GetChildrenCount() == 1);
     REQUIRE_FALSE(root.Remove(nested));
 }
 
@@ -183,7 +182,7 @@ TEST_CASE("Clear is safe on an empty container and when some children are alread
     root.Clear();
     REQUIRE(root.GetChildrenCount() == 0);
 
-    auto* first = root.Add<Drawable>();
+    auto& first = root.Add<Drawable>();
     root.Add<Drawable>();
     REQUIRE(root.Remove(first));
 
@@ -193,13 +192,13 @@ TEST_CASE("Clear is safe on an empty container and when some children are alread
 
 TEST_CASE("Destroy removes a drawable from its parent", "[Container][AddRemove]") {
     Container root;
-    auto* child = root.Add<Drawable>();
+    auto& child = root.Add<Drawable>();
 
-    child->Destroy();
+    child.Destroy();
     REQUIRE(root.GetChildrenCount() == 0);
 
     // Destroying twice does nothing more.
-    child->Destroy();
+    child.Destroy();
     REQUIRE(root.GetChildrenCount() == 0);
 }
 
@@ -211,8 +210,8 @@ TEST_CASE("Destroy on a drawable without a parent does nothing", "[Container][Ad
 TEST_CASE("A drawable can Destroy itself during its own Update", "[Container][AddRemove]") {
     EventLog log;
     Container root;
-    auto* child = root.Add<Recorder>("a", &log);
-    child->OnUpdate = [](Recorder& self) { self.Destroy(); };
+    auto& child = root.Add<Recorder>("a", &log);
+    child.OnUpdate = [](Recorder& self) { self.Destroy(); };
     TestAccess::LoadTree(root);
 
     TestAccess::UpdateTree(root);
@@ -225,22 +224,22 @@ TEST_CASE("A drawable can Destroy itself during its own Update", "[Container][Ad
 TEST_CASE("Add returns the child and children keep insertion order", "[Container][AddRemove]") {
     Container root;
 
-    auto* a = root.Add<Drawable>();
-    auto* b = root.Add<Drawable>();
-    auto* c = root.Add<Drawable>();
+    auto& a = root.Add<Drawable>();
+    auto& b = root.Add<Drawable>();
+    auto& c = root.Add<Drawable>();
 
-    REQUIRE(a->GetParent() == &root);
+    REQUIRE(a.GetParent() == &root);
 
-    const std::vector<const Drawable*> expected{a, b, c};
+    const std::vector<const Drawable*> expected{&a, &b, &c};
     REQUIRE(ChildrenOf(root) == expected);
 }
 
 TEST_CASE("Loading a tree loads every drawable once, parents first", "[Container][Load]") {
     EventLog log;
     Container root;
-    auto* a = root.Add<Recorder>("a", &log);
-    a->Add<Recorder>("a1", &log);
-    a->Add<Recorder>("a2", &log);
+    auto& a = root.Add<Recorder>("a", &log);
+    a.Add<Recorder>("a1", &log);
+    a.Add<Recorder>("a2", &log);
     root.Add<Recorder>("b", &log);
 
     TestAccess::LoadTree(root);
@@ -260,11 +259,11 @@ TEST_CASE("Adding a tree to a loaded container loads it immediately", "[Containe
 
     auto subtree = std::make_unique<Recorder>("p", &log);
     subtree->Add<Recorder>("c", &log);
-    auto* added = root.Add(std::move(subtree));
+    auto& added = root.Add(std::move(subtree));
 
     const EventLog expected{"load:p", "load:c"};
     REQUIRE(log == expected);
-    REQUIRE(added->IsLoaded());
+    REQUIRE(added.IsLoaded());
 }
 
 TEST_CASE("Adding a tree to an unloaded container waits for the container to load",
@@ -272,11 +271,11 @@ TEST_CASE("Adding a tree to an unloaded container waits for the container to loa
     EventLog log;
     Container root;
 
-    auto* p = root.Add<Recorder>("p", &log);
-    p->Add<Recorder>("c", &log);
+    auto& p = root.Add<Recorder>("p", &log);
+    p.Add<Recorder>("c", &log);
 
     REQUIRE(log.empty());
-    REQUIRE_FALSE(p->IsLoaded());
+    REQUIRE_FALSE(p.IsLoaded());
 
     TestAccess::LoadTree(root);
 
@@ -288,8 +287,8 @@ TEST_CASE("A child added inside its parent's Load is loaded once, after that Loa
           "[Container][Load]") {
     EventLog log;
     Container root;
-    auto* parent = root.Add<Recorder>("p", &log);
-    parent->OnLoad = [&log](Recorder& self) {
+    auto& parent = root.Add<Recorder>("p", &log);
+    parent.OnLoad = [&log](Recorder& self) {
         self.Add<Recorder>("inner", &log);
         log.emplace_back("end-of-p-load");
     };
@@ -304,9 +303,9 @@ TEST_CASE("Update runs parents first, children in insertion order, once each",
           "[Container][Update]") {
     EventLog log;
     Container root;
-    auto* a = root.Add<Recorder>("a", &log);
-    a->Add<Recorder>("a1", &log);
-    a->Add<Recorder>("a2", &log);
+    auto& a = root.Add<Recorder>("a", &log);
+    a.Add<Recorder>("a1", &log);
+    a.Add<Recorder>("a2", &log);
     root.Add<Recorder>("b", &log);
     TestAccess::LoadTree(root);
     log.clear();
@@ -320,14 +319,14 @@ TEST_CASE("Update runs parents first, children in insertion order, once each",
 TEST_CASE("Removing a sibling during Update", "[Container][Update]") {
     EventLog log;
     Container root;
-    auto* a = root.Add<Recorder>("a", &log);
-    auto* b = root.Add<Recorder>("b", &log);
-    auto* c = root.Add<Recorder>("c", &log);
+    auto& a = root.Add<Recorder>("a", &log);
+    auto& b = root.Add<Recorder>("b", &log);
+    auto& c = root.Add<Recorder>("c", &log);
     TestAccess::LoadTree(root);
     log.clear();
 
     SECTION("a later sibling never updates that frame") {
-        a->OnUpdate = [&](Recorder&) { root.Remove(c); };
+        a.OnUpdate = [&](Recorder&) { root.Remove(c); };
 
         TestAccess::UpdateTree(root);
 
@@ -336,7 +335,7 @@ TEST_CASE("Removing a sibling during Update", "[Container][Update]") {
     }
 
     SECTION("an earlier sibling has already updated, and is gone next frame") {
-        b->OnUpdate = [&](Recorder&) { root.Remove(a); };
+        b.OnUpdate = [&](Recorder&) { root.Remove(a); };
 
         TestAccess::UpdateTree(root);
         const EventLog first{"update:a", "update:b", "update:c"};
@@ -352,7 +351,7 @@ TEST_CASE("Removing a sibling during Update", "[Container][Update]") {
 TEST_CASE("A removed child gets no more updates", "[Container][Update]") {
     EventLog log;
     Container root;
-    auto* a = root.Add<Recorder>("a", &log);
+    auto& a = root.Add<Recorder>("a", &log);
     root.Add<Recorder>("b", &log);
     TestAccess::LoadTree(root);
     log.clear();
@@ -368,9 +367,9 @@ TEST_CASE("A removed child gets no more updates", "[Container][Update]") {
 TEST_CASE("Clear and Add in the same update keep only the new child", "[Container][Update]") {
     EventLog log;
     Container root;
-    auto* a = root.Add<Recorder>("a", &log);
+    auto& a = root.Add<Recorder>("a", &log);
     root.Add<Recorder>("b", &log);
-    a->OnUpdate = [&](Recorder&) {
+    a.OnUpdate = [&](Recorder&) {
         root.Clear();
         root.Add<Recorder>("n", &log);
     };
@@ -389,8 +388,8 @@ TEST_CASE("A child added during Update is loaded and updated in the same frame",
           "[Container][Update]") {
     EventLog log;
     Container root;
-    auto* a = root.Add<Recorder>("a", &log);
-    a->OnUpdate = [&](Recorder&) {
+    auto& a = root.Add<Recorder>("a", &log);
+    a.OnUpdate = [&](Recorder&) {
         if (root.GetChildrenCount() == 1) {
             root.Add<Recorder>("n", &log);
         }
@@ -421,7 +420,7 @@ TEST_CASE("Drawing goes parent first and then children in insertion order", "[Co
 TEST_CASE("A removed child is not drawn and the rest keep their order", "[Container][Draw]") {
     Container root;
     root.Add<DrawnDrawable>([](DrawnDrawable& d) { d.Position = {10, 0}; });
-    auto* middle = root.Add<DrawnDrawable>([](DrawnDrawable& d) { d.Position = {20, 0}; });
+    auto& middle = root.Add<DrawnDrawable>([](DrawnDrawable& d) { d.Position = {20, 0}; });
     root.Add<DrawnDrawable>([](DrawnDrawable& d) { d.Position = {30, 0}; });
     TestAccess::LoadTree(root);
 
@@ -463,9 +462,8 @@ TEST_CASE("A configure lambda can Destroy the child it is configuring", "[Contai
     Container root;
     TestAccess::LoadTree(root);
 
-    auto* child = root.Add<Drawable>([](Drawable& b) { b.Destroy(); });
+    auto& child = root.Add<Drawable>([](Drawable& b) { b.Destroy(); });
 
-    REQUIRE(child != nullptr);
     REQUIRE(root.GetChildrenCount() == 0);
 
     TestAccess::UpdateTree(root);
@@ -503,75 +501,75 @@ TEST_CASE("Grandchildren added inside a configure lambda load with their parent"
 TEST_CASE("Children see what their container caches", "[Container][Dependencies]") {
     int value = 1;
     auto root = std::make_unique<ScopeContainer>();
-    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
-    auto* probe = root->Add<Probe>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(value); };
+    auto& probe = root->Add<Probe>();
 
     TestAccess::LoadTree(*root);
 
-    CHECK(probe->Seen == &value);
+    CHECK(probe.Seen == &value);
 }
 
 TEST_CASE("Grandchildren see it too", "[Container][Dependencies]") {
     int value = 1;
     auto root = std::make_unique<ScopeContainer>();
-    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
-    auto* middle = root->Add<Container>();
-    auto* probe = middle->Add<Probe>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(value); };
+    auto& middle = root->Add<Container>();
+    auto& probe = middle.Add<Probe>();
 
     TestAccess::LoadTree(*root);
 
-    CHECK(probe->Seen == &value);
+    CHECK(probe.Seen == &value);
 }
 
 TEST_CASE("Siblings of the caching container do not see it", "[Container][Dependencies]") {
     int value = 1;
     auto root = std::make_unique<Container>();
-    auto* scoped = root->Add<ScopeContainer>();
-    scoped->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
-    auto* inside = scoped->Add<Probe>();
-    auto* outside = root->Add<Probe>();
+    auto& scoped = root->Add<ScopeContainer>();
+    scoped.OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(value); };
+    auto& inside = scoped.Add<Probe>();
+    auto& outside = root->Add<Probe>();
 
     TestAccess::LoadTree(*root);
 
-    CHECK(inside->Seen == &value);
-    CHECK(outside->Seen == nullptr);
+    CHECK(inside.Seen == &value);
+    CHECK(outside.Seen == nullptr);
 }
 
 TEST_CASE("The nearest container's value wins", "[Container][Dependencies]") {
     int outer = 1;
     int inner = 2;
     auto root = std::make_unique<ScopeContainer>();
-    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&outer); };
-    auto* nested = root->Add<ScopeContainer>();
-    nested->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&inner); };
-    auto* deep = nested->Add<Probe>();
-    auto* shallow = root->Add<Probe>();
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(outer); };
+    auto& nested = root->Add<ScopeContainer>();
+    nested.OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(inner); };
+    auto& deep = nested.Add<Probe>();
+    auto& shallow = root->Add<Probe>();
 
     TestAccess::LoadTree(*root);
 
-    CHECK(deep->Seen == &inner);
-    CHECK(shallow->Seen == &outer);
+    CHECK(deep.Seen == &inner);
+    CHECK(shallow.Seen == &outer);
 }
 
 TEST_CASE("A child added after load sees the scope", "[Container][Dependencies]") {
     int value = 1;
     auto root = std::make_unique<ScopeContainer>();
-    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(&value); };
+    root->OnConfigure = [&](DependencyContainer& scope) { scope.Cache<int>(value); };
     TestAccess::LoadTree(*root);
 
-    auto* late = root->Add<Probe>();
+    auto& late = root->Add<Probe>();
 
-    CHECK(late->Seen == &value);
+    CHECK(late.Seen == &value);
 }
 
 TEST_CASE("Children see the host's dependencies", "[Container][Dependencies]") {
     int value = 1;
     DependencyContainer hostDeps;
-    hostDeps.Cache<int>(&value);
+    hostDeps.Cache<int>(value);
     auto root = std::make_unique<Container>();
-    auto* probe = root->Add<Probe>();
+    auto& probe = root->Add<Probe>();
 
     TestAccess::LoadTree(*root, hostDeps);
 
-    CHECK(probe->Seen == &value);
+    CHECK(probe.Seen == &value);
 }

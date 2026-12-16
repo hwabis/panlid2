@@ -14,11 +14,7 @@ TEST_CASE("GameHost can be built with its default clock", "[GameHost]") {
 
 TEST_CASE("GameHost accepts a custom clock", "[GameHost]") {
     ManualClock source;
-    auto clock = std::make_shared<FramedClock>(&source);
+    auto clock = std::make_shared<FramedClock>(source);
 
     REQUIRE_NOTHROW([&] { GameHost host{GameHostConfig{}, clock}; }());
-}
-
-TEST_CASE("GameHost rejects a null custom clock", "[GameHost]") {
-    REQUIRE_THROWS_AS(([] { GameHost host{GameHostConfig{}, nullptr}; }()), std::runtime_error);
 }

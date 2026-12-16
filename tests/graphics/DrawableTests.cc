@@ -113,12 +113,12 @@ TEST_CASE("Children inherit the parent's rotation", "[Drawable][Transform]") {
     parent.Position = {100, 0};
     parent.Rotation = Angle::FromDegrees(90);
 
-    auto* child = parent.Add<Box>([](Box& b) {
+    auto& child = parent.Add<Box>([](Box& b) {
         b.Position = {10, 0};
         b.Size = {1, 1};
     });
 
-    RequireNear(child->ToScreenSpace(), {100, 10});
+    RequireNear(child.ToScreenSpace(), {100, 10});
 }
 
 TEST_CASE("ToLocalSpace undoes ToScreenSpace", "[Drawable][Transform]") {
@@ -127,7 +127,7 @@ TEST_CASE("ToLocalSpace undoes ToScreenSpace", "[Drawable][Transform]") {
     parent.Rotation = Angle::FromDegrees(33);
     parent.Scale = {1.5F, 0.75F};
 
-    auto* child = parent.Add<Drawable>([](Drawable& d) {
+    auto& child = parent.Add<Drawable>([](Drawable& d) {
         d.Position = {7, 9};
         d.Size = {20, 10};
         d.Origin = Anchor::Center;
@@ -136,20 +136,20 @@ TEST_CASE("ToLocalSpace undoes ToScreenSpace", "[Drawable][Transform]") {
     });
 
     glm::vec2 local{3.0F, 4.0F};
-    RequireNear(*child->ToLocalSpace(child->ToScreenSpace(local)), local);
+    RequireNear(*child.ToLocalSpace(child.ToScreenSpace(local)), local);
 }
 
 TEST_CASE("Anchor offsets by the parent's size", "[Drawable][Transform]") {
     Container parent;
     parent.Size = {100, 100};
 
-    auto* child = parent.Add<Drawable>([](Drawable& d) {
+    auto& child = parent.Add<Drawable>([](Drawable& d) {
         d.Size = {10, 10};
         d.Anchor = Anchor::BottomRight;
         d.Origin = Anchor::BottomRight;
     });
 
-    auto quad = child->GetScreenSpaceDrawQuad();
+    auto quad = child.GetScreenSpaceDrawQuad();
     RequireNear(quad[0], {90, 90});
     RequireNear(quad[2], {100, 100});
 }
@@ -226,15 +226,15 @@ TEST_CASE("Contains accounts for a scaled parent", "[Drawable][HitTest]") {
     parent.Position = {100, 100};
     parent.Scale = {2, 2};
 
-    auto* child = parent.Add<Drawable>([](Drawable& d) {
+    auto& child = parent.Add<Drawable>([](Drawable& d) {
         d.Position = {10, 10};
         d.Size = {10, 10};
     });
 
     // The child covers x 120..140 and y 120..140 on screen
-    REQUIRE(child->Contains({130, 130}));
-    REQUIRE_FALSE(child->Contains({115, 130}));
-    REQUIRE_FALSE(child->Contains({145, 130}));
+    REQUIRE(child.Contains({130, 130}));
+    REQUIRE_FALSE(child.Contains({115, 130}));
+    REQUIRE_FALSE(child.Contains({145, 130}));
 }
 
 TEST_CASE("A drawable squashed to zero width contains nothing", "[Drawable][HitTest]") {
@@ -278,7 +278,7 @@ TEST_CASE("A drawable that is not attached to anything has no clock", "[Drawable
 
 TEST_CASE("A drawable uses a clock set directly on it", "[Drawable][Clock]") {
     ManualClock source;
-    auto clock = std::make_shared<FramedClock>(&source);
+    auto clock = std::make_shared<FramedClock>(source);
     Drawable d;
 
     d.SetClock(clock);
@@ -288,55 +288,55 @@ TEST_CASE("A drawable uses a clock set directly on it", "[Drawable][Clock]") {
 
 TEST_CASE("Descendants inherit the clock of their ancestors", "[Drawable][Clock]") {
     ManualClock source;
-    auto clock = std::make_shared<FramedClock>(&source);
+    auto clock = std::make_shared<FramedClock>(source);
 
     Container root;
     root.SetClock(clock);
-    auto* child = root.Add<Container>();
-    auto* grandchild = child->Add<Drawable>();
+    auto& child = root.Add<Container>();
+    auto& grandchild = child.Add<Drawable>();
 
-    REQUIRE(child->GetClock() == clock.get());
-    REQUIRE(grandchild->GetClock() == clock.get());
+    REQUIRE(child.GetClock() == clock.get());
+    REQUIRE(grandchild.GetClock() == clock.get());
 }
 
 TEST_CASE("A clock set on the parent after the children were added is still seen by them",
           "[Drawable][Clock]") {
     ManualClock source;
-    auto clock = std::make_shared<FramedClock>(&source);
+    auto clock = std::make_shared<FramedClock>(source);
 
     Container root;
-    auto* child = root.Add<Drawable>();
-    REQUIRE(child->GetClock() == nullptr);
+    auto& child = root.Add<Drawable>();
+    REQUIRE(child.GetClock() == nullptr);
 
     root.SetClock(clock);
 
-    REQUIRE(child->GetClock() == clock.get());
+    REQUIRE(child.GetClock() == clock.get());
 }
 
 TEST_CASE("A drawable's own clock replaces the inherited one for its whole subtree",
           "[Drawable][Clock]") {
     ManualClock hostSource;
     ManualClock ownSource;
-    auto hostClock = std::make_shared<FramedClock>(&hostSource);
-    auto ownClock = std::make_shared<FramedClock>(&ownSource);
+    auto hostClock = std::make_shared<FramedClock>(hostSource);
+    auto ownClock = std::make_shared<FramedClock>(ownSource);
 
     Container root;
     root.SetClock(hostClock);
-    auto* slowed = root.Add<Container>();
-    auto* inside = slowed->Add<Drawable>();
-    auto* sibling = root.Add<Drawable>();
+    auto& slowed = root.Add<Container>();
+    auto& inside = slowed.Add<Drawable>();
+    auto& sibling = root.Add<Drawable>();
 
-    slowed->SetClock(ownClock);
+    slowed.SetClock(ownClock);
 
-    REQUIRE(slowed->GetClock() == ownClock.get());
-    REQUIRE(inside->GetClock() == ownClock.get());
-    REQUIRE(sibling->GetClock() == hostClock.get());
+    REQUIRE(slowed.GetClock() == ownClock.get());
+    REQUIRE(inside.GetClock() == ownClock.get());
+    REQUIRE(sibling.GetClock() == hostClock.get());
     REQUIRE(root.GetClock() == hostClock.get());
 }
 
 TEST_CASE("The clock is available inside the configure lambda", "[Drawable][Clock]") {
     ManualClock source;
-    auto clock = std::make_shared<FramedClock>(&source);
+    auto clock = std::make_shared<FramedClock>(source);
 
     Container root;
     root.SetClock(clock);
@@ -349,16 +349,16 @@ TEST_CASE("The clock is available inside the configure lambda", "[Drawable][Cloc
 
 TEST_CASE("A descendant sees the frame time of the host clock", "[Drawable][Clock]") {
     ManualClock source;
-    auto clock = std::make_shared<FramedClock>(&source);
+    auto clock = std::make_shared<FramedClock>(source);
 
     Container root;
     root.SetClock(clock);
-    auto* child = root.Add<Container>();
-    auto* grandchild = child->Add<Drawable>();
+    auto& child = root.Add<Container>();
+    auto& grandchild = child.Add<Drawable>();
 
     source.Advance(16ms);
     clock->ProcessFrame();
 
-    REQUIRE(grandchild->GetClock()->GetTime() == 16ms);
-    REQUIRE(grandchild->GetClock()->GetDeltaTime() == 16ms);
+    REQUIRE(grandchild.GetClock()->GetTime() == 16ms);
+    REQUIRE(grandchild.GetClock()->GetDeltaTime() == 16ms);
 }

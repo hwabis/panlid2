@@ -84,7 +84,7 @@ IFrameBasedClock* Drawable::GetClock() const {
 
 void Drawable::Destroy() {
     if (parent_ != nullptr) {
-        parent_->Remove(this);
+        parent_->Remove(*this);
     }
 }
 

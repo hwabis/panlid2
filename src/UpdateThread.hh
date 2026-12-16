@@ -13,8 +13,8 @@ namespace panlid2 {
 
 class UpdateThread {
   public:
-    UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>* drawBuf, Container* game,
-                 IFrameBasedClock* clock, ThrottledFrameClock* throttled = nullptr);
+    UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>& drawBuf, Container& game,
+                 IFrameBasedClock& clock, ThrottledFrameClock* throttled = nullptr);
 
     // If called from outside in multithreaded mode, this is a no-op
     void Tick();

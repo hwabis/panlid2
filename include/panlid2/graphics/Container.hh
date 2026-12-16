@@ -5,22 +5,25 @@
 #include "panlid2/graphics/Drawable.hh"
 #include <concepts>
 #include <cstddef>
+#include <cstdio>
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <print>
 #include <ranges>
+#include <stdexcept>
 #include <vector>
 
 namespace panlid2 {
 
 class Container : public Drawable {
   public:
-    template <std::derived_from<Drawable> T, typename... Args> T* Add(Args&&... args) {
+    template <std::derived_from<Drawable> T, typename... Args> T& Add(Args&&... args) {
         return Add(std::make_unique<T>(std::forward<Args>(args)...));
     }
 
     template <std::derived_from<Drawable> T, std::invocable<T&> Configure>
-    T* Add(Configure&& configure) {
+    T& Add(Configure&& configure) {
         auto child = std::make_unique<T>();
 
         // Set parent early in case Configure calls methods that rely on parent
@@ -30,19 +33,24 @@ class Container : public Drawable {
         return Add(std::move(child));
     }
 
-    template <std::derived_from<Drawable> T> T* Add(std::unique_ptr<T> child) {
+    template <std::derived_from<Drawable> T> T& Add(std::unique_ptr<T> child) {
+        if (child == nullptr) {
+            std::println(stderr, "Cannot add nullptr child to Container");
+            throw std::runtime_error("");
+        }
+
         child->parent_ = this;
 
         if (isLoaded_) {
             child->loadTree(*childDeps_);
         }
 
-        auto* ret = child.get();
+        T& ret = *child;
         children_.push_back(std::move(child));
         return ret;
     }
 
-    bool Remove(Drawable* child);
+    bool Remove(Drawable& child);
     void Clear();
 
     [[nodiscard]] auto GetChildren() const {

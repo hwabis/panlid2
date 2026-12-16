@@ -7,16 +7,16 @@ using namespace panlid2;
 TEST_CASE("Get returns what was cached", "[DependencyContainer]") {
     int value = 7;
     DependencyContainer deps;
-    deps.Cache<int>(&value);
+    deps.Cache<int>(value);
 
     CHECK(&deps.Get<int>() == &value);
-    CHECK(deps.GetOptional<int>() == &value);
+    CHECK(deps.TryGet<int>() == &value);
 }
 
-TEST_CASE("GetOptional returns nullptr when missing", "[DependencyContainer]") {
+TEST_CASE("TryGet returns nullptr when missing", "[DependencyContainer]") {
     DependencyContainer deps;
 
-    CHECK(deps.GetOptional<int>() == nullptr);
+    CHECK(deps.TryGet<int>() == nullptr);
 }
 
 TEST_CASE("Get throws when missing", "[DependencyContainer]") {
@@ -28,37 +28,37 @@ TEST_CASE("Get throws when missing", "[DependencyContainer]") {
 TEST_CASE("Lookup is keyed by the exact type", "[DependencyContainer]") {
     int value = 7;
     DependencyContainer deps;
-    deps.Cache<int>(&value);
+    deps.Cache<int>(value);
 
-    CHECK(deps.GetOptional<long>() == nullptr);
+    CHECK(deps.TryGet<long>() == nullptr);
 }
 
 TEST_CASE("A child falls back to its parent", "[DependencyContainer]") {
     int value = 7;
     DependencyContainer parent;
-    parent.Cache<int>(&value);
+    parent.Cache<int>(value);
     DependencyContainer child{&parent};
 
-    CHECK(child.GetOptional<int>() == &value);
+    CHECK(child.TryGet<int>() == &value);
 }
 
 TEST_CASE("A child shadows its parent", "[DependencyContainer]") {
     int parentValue = 1;
     int childValue = 2;
     DependencyContainer parent;
-    parent.Cache<int>(&parentValue);
+    parent.Cache<int>(parentValue);
     DependencyContainer child{&parent};
-    child.Cache<int>(&childValue);
+    child.Cache<int>(childValue);
 
-    CHECK(child.GetOptional<int>() == &childValue);
-    CHECK(parent.GetOptional<int>() == &parentValue);
+    CHECK(child.TryGet<int>() == &childValue);
+    CHECK(parent.TryGet<int>() == &parentValue);
 }
 
 TEST_CASE("Caching in a child does not change the parent", "[DependencyContainer]") {
     int value = 7;
     DependencyContainer parent;
     DependencyContainer child{&parent};
-    child.Cache<int>(&value);
+    child.Cache<int>(value);
 
-    CHECK(parent.GetOptional<int>() == nullptr);
+    CHECK(parent.TryGet<int>() == nullptr);
 }

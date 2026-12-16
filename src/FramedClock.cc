@@ -2,26 +2,16 @@
 #include "panlid2/timing/IClock.hh"
 #include <chrono>
 #include <cmath>
-#include <cstdio>
-#include <print>
 #include <ratio>
-#include <stdexcept>
 
 namespace panlid2 {
 
 using Clock = std::chrono::steady_clock;
 
-FramedClock::FramedClock(IClock* source) : source_(source) {
-    if (source == nullptr) {
-        std::println(stderr, "FramedClock source cannot be nullptr");
-        throw std::runtime_error("");
-    }
+FramedClock::FramedClock(IClock& source) : source_(&source) { ChangeSource(source); }
 
-    ChangeSource(source);
-}
-
-void FramedClock::ChangeSource(IClock* source) {
-    source_ = source;
+void FramedClock::ChangeSource(IClock& source) {
+    source_ = &source;
     lastFpsTime_ = Clock::now();
     currentTime_ = lastTime_ = source_->GetTime();
 }
@@ -40,10 +30,7 @@ double FramedClock::GetFramesPerSecond() const { return fps_; }
 
 void FramedClock::ProcessFrame() {
     lastTime_ = currentTime_;
-
-    if (source_ != nullptr) {
-        currentTime_ = source_->GetTime();
-    }
+    currentTime_ = source_->GetTime();
 
     const auto now = Clock::now();
     fpsElapsed_ += now - lastFpsTime_;
