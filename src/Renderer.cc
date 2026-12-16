@@ -105,6 +105,7 @@ SDL_GPUPresentMode PickPresentMode(SDL_GPUDevice* device, SDL_Window* window, Fr
         return SDL_GPU_PRESENTMODE_VSYNC;
     }
 
+    // Note: on Windows (windowed, 60 Hz) the mailbox modes top out at ~120 fps even for Refresh4x
     for (SDL_GPUPresentMode mode : {SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_IMMEDIATE}) {
         if (SDL_WindowSupportsGPUPresentMode(device, window, mode)) {
             return mode;
