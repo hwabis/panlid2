@@ -158,7 +158,6 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     UpdateThread updateThread{config_.ThreadMode, &drawBuf, game.get(), updateClock_.get(),
                               throttledUpdateClock_};
 
-    ThreadingMode activeThreadingMode = config_.ThreadMode;
     bool threadingModeChangeRequested = false;
     FrameLimit activeFrameLimit = config_.Fps;
     bool frameLimitChangeRequested = false;
@@ -171,10 +170,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         PollEvents(running, threadingModeChangeRequested, frameLimitChangeRequested);
 
         if (threadingModeChangeRequested) {
-            activeThreadingMode = (activeThreadingMode == ThreadingMode::SingleThreaded)
-                                      ? ThreadingMode::MultiThreaded
-                                      : ThreadingMode::SingleThreaded;
-            updateThread.SetThreadingMode(activeThreadingMode);
+            updateThread.ToggleThreadingMode();
             threadingModeChangeRequested = false;
             std::println("Threading mode cycled");
         }
@@ -197,9 +193,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
             std::println("Frame limit cycled");
         }
 
-        if (activeThreadingMode == ThreadingMode::SingleThreaded) {
-            updateThread.Tick();
-        }
+        updateThread.Tick();
 
         renderer.Render(updateThread.ReadFrame());
     }

@@ -27,16 +27,13 @@ UpdateThread::UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo
         throw std::runtime_error("");
     }
 
-    SetThreadingMode(mode); // starts thread if multithreaded
+    SetThreadingMode(mode);
 }
 
 void UpdateThread::Tick() {
-    if (mode_ == ThreadingMode::MultiThreaded) {
-        std::println(stderr, "Cannot tick manually while in multithreaded");
-        throw std::runtime_error("");
+    if (mode_ == ThreadingMode::SingleThreaded) {
+        tick();
     }
-
-    tick();
 }
 
 const std::vector<DrawInfo>& UpdateThread::ReadFrame() {
@@ -65,6 +62,11 @@ void UpdateThread::SetThreadingMode(ThreadingMode mode) {
     }
 
     mode_ = mode;
+}
+
+void UpdateThread::ToggleThreadingMode() {
+    SetThreadingMode(mode_ == ThreadingMode::SingleThreaded ? ThreadingMode::MultiThreaded
+                                                            : ThreadingMode::SingleThreaded);
 }
 
 void UpdateThread::tick() {
