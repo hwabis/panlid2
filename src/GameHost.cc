@@ -130,16 +130,16 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         return;
     }
 
-    float monitorRefreshRate = GetMonitorRefreshRate(window);
-    setNewClockHz(monitorRefreshRate, config_.Fps);
-
     SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan")};
     if (device == nullptr) {
         std::println(stderr, "{}", SDL_GetError());
         throw std::runtime_error("");
     }
 
-    Renderer renderer{config_.Fps, window, device};
+    Renderer renderer{window, device};
+    FrameLimit activeFrameLimit = renderer.SetFrameLimit(config_.Fps);
+    float monitorRefreshRate = GetMonitorRefreshRate(window);
+    setNewClockHz(monitorRefreshRate, activeFrameLimit);
 
     DependencyContainer deps;
     deps.Cache<ITextureStore>(renderer.GetTextures());
@@ -159,7 +159,6 @@ void GameHost::Run(std::unique_ptr<Container> game) {
                               throttledUpdateClock_};
 
     bool threadingModeChangeRequested = false;
-    FrameLimit activeFrameLimit = config_.Fps;
     bool frameLimitChangeRequested = false;
 
     bool running = true;
@@ -188,6 +187,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
                 break;
             }
 
+            activeFrameLimit = renderer.SetFrameLimit(activeFrameLimit);
             setNewClockHz(monitorRefreshRate, activeFrameLimit);
             frameLimitChangeRequested = false;
             std::println("Frame limit cycled");

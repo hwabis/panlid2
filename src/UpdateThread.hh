@@ -16,7 +16,7 @@ class UpdateThread {
     UpdateThread(ThreadingMode mode, TripleBuffer<std::vector<DrawInfo>>* drawBuf, Container* game,
                  IFrameBasedClock* clock, ThrottledFrameClock* throttled = nullptr);
 
-    // If called from outside in singlethreaded mode, this is a no-op
+    // If called from outside in multithreaded mode, this is a no-op
     void Tick();
     [[nodiscard]] const std::vector<DrawInfo>& ReadFrame();
 

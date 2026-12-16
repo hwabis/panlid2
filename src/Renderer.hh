@@ -14,11 +14,13 @@ namespace panlid2 {
 
 class Renderer {
   public:
-    Renderer(FrameLimit fps, SDL_Window* window, SDL_GPUDevice* device);
+    Renderer(SDL_Window* window, SDL_GPUDevice* device);
     ~Renderer();
 
     void Render(std::span<const DrawInfo> drawInfo);
     [[nodiscard]] ITextureStore* GetTextures() { return &textures_; }
+
+    [[nodiscard]] FrameLimit SetFrameLimit(FrameLimit limit);
 
   private:
     // keep these members in order (raii dependencies)
@@ -28,6 +30,8 @@ class Renderer {
     PipelineStore pipelines_;
     TextureStore textures_;
     SdlGpuSamplerHandle defaultSampler_;
+
+    FrameLimit currentLimit_ = FrameLimit::VSync; // SDL's presentmode is vsync by default
 };
 
 } // namespace panlid2

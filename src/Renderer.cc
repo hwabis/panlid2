@@ -100,9 +100,23 @@ SdlGpuSamplerHandle CreateDefaultSampler(SDL_GPUDevice* device) {
     return {device, raw};
 }
 
+SDL_GPUPresentMode PickPresentMode(SDL_GPUDevice* device, SDL_Window* window, FrameLimit limit) {
+    if (limit == FrameLimit::VSync) {
+        return SDL_GPU_PRESENTMODE_VSYNC;
+    }
+
+    for (SDL_GPUPresentMode mode : {SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_IMMEDIATE}) {
+        if (SDL_WindowSupportsGPUPresentMode(device, window, mode)) {
+            return mode;
+        }
+    }
+
+    return SDL_GPU_PRESENTMODE_VSYNC;
+}
+
 } // namespace
 
-Renderer::Renderer(FrameLimit fps, SDL_Window* window, SDL_GPUDevice* device)
+Renderer::Renderer(SDL_Window* window, SDL_GPUDevice* device)
     : window_(window), device_(device), windowClaim_(device, window),
       pipelines_(device, SDL_GetGPUSwapchainTextureFormat(device, window)), textures_(device),
       defaultSampler_(CreateDefaultSampler(device)) {
@@ -111,19 +125,6 @@ Renderer::Renderer(FrameLimit fps, SDL_Window* window, SDL_GPUDevice* device)
         throw std::runtime_error("");
     }
 
-    // ignore SDL immediate
-    SDL_GPUPresentMode presentMode =
-        fps == FrameLimit::VSync ? SDL_GPU_PRESENTMODE_VSYNC : SDL_GPU_PRESENTMODE_MAILBOX;
-    // todo save framelimit member variable, and throttle render loop if not vsync
-
-    if (!SDL_WindowSupportsGPUPresentMode(device_, window, presentMode)) {
-        std::println(stderr, "given mode not supported");
-        // todo if it's mailbox, fallback to vsync or immediate.
-        // host derive update rate from a present mode that we can actually use
-        throw std::runtime_error("");
-    }
-
-    SDL_SetGPUSwapchainParameters(device_, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, presentMode);
     constexpr Uint32 kFramesInFlight = 2;
     SDL_SetGPUAllowedFramesInFlight(device_, kFramesInFlight);
 
@@ -228,6 +229,22 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
 
     SDL_EndGPURenderPass(renderPass);
     SDL_SubmitGPUCommandBuffer(commandBuffer);
+}
+
+FrameLimit Renderer::SetFrameLimit(FrameLimit limit) {
+    const SDL_GPUPresentMode mode = PickPresentMode(device_, window_, limit);
+
+    if (!SDL_SetGPUSwapchainParameters(device_, window_, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
+        std::println(stderr, "Failed to set present mode: {}", SDL_GetError());
+        return currentLimit_;
+    }
+
+    if (limit != FrameLimit::VSync && mode == SDL_GPU_PRESENTMODE_VSYNC) {
+        std::println(stderr, "Present mode for the requested limit is unsupported, using VSync");
+    }
+
+    currentLimit_ = (mode == SDL_GPU_PRESENTMODE_VSYNC) ? FrameLimit::VSync : limit;
+    return currentLimit_;
 }
 
 } // namespace panlid2
