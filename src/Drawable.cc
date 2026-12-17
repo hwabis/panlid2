@@ -3,12 +3,14 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <array>
 #include <cstdlib>
 #include <glm/gtx/matrix_transform_2d.hpp>
 #include <glm/matrix.hpp>
 #include <optional>
+#include <stdexcept>
 #include <vector>
 
 namespace panlid2 {
@@ -35,7 +37,7 @@ glm::mat3 Drawable::GetLocalMatrix() const {
     glm::mat3 mat{1.0F};
 
     glm::vec2 anchorOffset =
-        parent_ != nullptr ? parent_->Size * GetAnchorFactor(Anchor) : glm::vec2{0.0F};
+        parent_ != nullptr ? parent_->GetDrawSize() * GetAnchorFactor(Anchor) : glm::vec2{0.0F};
     mat = glm::translate(mat, Position + anchorOffset);
     mat = glm::rotate(mat, Rotation.Radians);
     glm::mat3 shear{1.0F};
@@ -43,7 +45,7 @@ glm::mat3 Drawable::GetLocalMatrix() const {
     shear[0][1] = Shear.y;
     mat *= shear;
     mat = glm::scale(mat, Scale);
-    mat = glm::translate(mat, -Size * GetAnchorFactor(Origin));
+    mat = glm::translate(mat, -GetDrawSize() * GetAnchorFactor(Origin));
 
     return mat;
 }
@@ -54,20 +56,44 @@ glm::mat3 Drawable::GetWorldMatrix() const {
 }
 
 std::array<glm::vec2, 4> Drawable::GetScreenSpaceDrawQuad() const {
-    glm::mat3 worldMat = GetWorldMatrix();
+    const glm::mat3 worldMat = GetWorldMatrix();
+    const glm::vec2 drawSize = GetDrawSize();
 
     return {
         worldMat * glm::vec3{0.0F, 0.0F, 1.0F},
-        worldMat * glm::vec3{Size.x, 0.0F, 1.0F},
-        worldMat * glm::vec3{Size.x, Size.y, 1.0F},
-        worldMat * glm::vec3{0.0F, Size.y, 1.0F},
+        worldMat * glm::vec3{drawSize.x, 0.0F, 1.0F},
+        worldMat * glm::vec3{drawSize.x, drawSize.y, 1.0F},
+        worldMat * glm::vec3{0.0F, drawSize.y, 1.0F},
     };
 }
 
 bool Drawable::Contains(glm::vec2 screenPos) const {
-    auto local = ToLocalSpace(screenPos);
-    return local.has_value() && local->x >= 0 && local->x < Size.x && local->y >= 0 &&
-           local->y < Size.y;
+    const auto local = ToLocalSpace(screenPos);
+    const glm::vec2 drawSize = GetDrawSize();
+
+    return local.has_value() && local->x >= 0.0F && local->x < drawSize.x && local->y >= 0.0F &&
+           local->y < drawSize.y;
+}
+
+glm::vec2 Drawable::GetDrawSize() const {
+    // todo this check should happen immediately when we set axes to auto
+    if (XSizing == SizingMode::Auto || YSizing == SizingMode::Auto) {
+        throw std::runtime_error("Axes cannot be Auto in a Drawable without children");
+    }
+
+    return GetBaseDrawSize();
+}
+
+glm::vec2 Drawable::GetBaseDrawSize() const {
+    const bool needsParent = XSizing == SizingMode::Relative || YSizing == SizingMode::Relative;
+
+    const glm::vec2 parentSize =
+        (needsParent && parent_ != nullptr) ? parent_->GetBaseDrawSize() : glm::vec2{0.0F};
+
+    return {
+        XSizing == SizingMode::Relative ? Size.x * parentSize.x : Size.x,
+        YSizing == SizingMode::Relative ? Size.y * parentSize.y : Size.y,
+    };
 }
 
 IFrameBasedClock* Drawable::GetClock() const {

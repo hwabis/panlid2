@@ -4,6 +4,7 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <array>
 #include <glm/glm.hpp>
@@ -23,7 +24,7 @@ class Drawable {
     // todo if we do some invalidation thing for GetMatrix and GetScreenSpaceDrawQuad later,
     // these need to be get/set
     glm::vec2 Position{};
-    glm::vec2 Size{};
+    glm::vec2 Size{}; // Units (absolute size or parent-relative) depends on axes sizing types
     glm::vec2 Scale{1.0F, 1.0F};
     Angle Rotation;
     glm::vec2 Shear{0.0F, 0.0F};
@@ -31,6 +32,9 @@ class Drawable {
 
     panlid2::Anchor Anchor = Anchor::TopLeft;
     panlid2::Anchor Origin = Anchor::TopLeft;
+
+    SizingMode XSizing = SizingMode::Absolute;
+    SizingMode YSizing = SizingMode::Absolute;
 
     [[nodiscard]] bool IsLoaded() const { return isLoaded_; }
     [[nodiscard]] Container* GetParent() { return parent_; }
@@ -43,6 +47,10 @@ class Drawable {
     [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
 
     [[nodiscard]] virtual bool Contains(glm::vec2 screenPos) const;
+    [[nodiscard]] virtual glm::vec2 GetDrawSize() const;
+
+    // Gets draw size knowing that axes sizing cannot be Auto
+    [[nodiscard]] glm::vec2 GetBaseDrawSize() const;
 
     [[nodiscard]] IFrameBasedClock* GetClock() const;
     // Sets clock for this and all descendents without their own override

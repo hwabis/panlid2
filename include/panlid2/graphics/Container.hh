@@ -60,6 +60,8 @@ class Container : public Drawable {
         return static_cast<size_t>(std::ranges::distance(GetChildren()));
     }
 
+    [[nodiscard]] glm::vec2 GetDrawSize() const override;
+
   protected:
     virtual void ConfigureChildDependencies(DependencyContainer& /*scope*/) {}
 
