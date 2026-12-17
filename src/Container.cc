@@ -31,56 +31,40 @@ void Container::Clear() {
     }
 }
 
-glm::vec2 Container::GetDrawSize() const {
-    glm::vec2 size = Drawable::GetBaseDrawSize();
+float Container::GetDrawSizeOnAxis(int axis) const {
+    const SizingMode axisMode = axis == 0 ? XSizing : YSizing;
 
-    if (XSizing != SizingMode::Auto && YSizing != SizingMode::Auto) {
-        return size;
+    if (axisMode != SizingMode::Auto) {
+        return Drawable::GetDrawSizeOnAxis(axis);
     }
 
-    glm::vec2 maxExtent{0.0F, 0.0F};
+    float maxExtent = 0.0F;
 
     for (const auto& child : children_) {
         if (child->isPendingRemoval_) {
             continue;
         }
 
-        if ((XSizing == SizingMode::Auto && child->XSizing == SizingMode::Relative) ||
-            (YSizing == SizingMode::Auto && (child->YSizing == SizingMode::Relative))) {
-            throw std::runtime_error(
-                "Container with Auto sizing cannot have Relative child on the same axis");
+        const SizingMode childMode = axis == 0 ? child->XSizing : child->YSizing;
+
+        // Relative children fill whatever the others make, so they don't take part
+        if (childMode == SizingMode::Relative) {
+            continue;
         }
 
-        const glm::vec2 childAnchor = GetAnchorFactor(child->Anchor);
-
-        if ((XSizing == SizingMode::Auto && childAnchor.x != 0.0F) ||
-            (YSizing == SizingMode::Auto && childAnchor.y != 0.0F)) {
+        if (GetAnchorFactor(child->Anchor)[axis] != 0.0F) {
             throw std::runtime_error("Container with Auto sizing cannot have non-TopLeft-anchored "
                                      "child on the same axis");
         }
 
-        const glm::vec2 scaled = child->GetDrawSize() * child->Scale;
-        const glm::vec2 bottomRight =
-            child->Position - GetAnchorFactor(child->Origin) * scaled + scaled;
+        const float scaledSize = child->GetDrawSizeOnAxis(axis) * child->Scale[axis];
+        const float start =
+            child->Position[axis] - GetAnchorFactor(child->Origin)[axis] * scaledSize;
 
-        if (XSizing == SizingMode::Auto) {
-            maxExtent.x = std::max(maxExtent.x, bottomRight.x);
-        }
-
-        if (YSizing == SizingMode::Auto) {
-            maxExtent.y = std::max(maxExtent.y, bottomRight.y);
-        }
+        maxExtent = std::max(maxExtent, start + scaledSize);
     }
 
-    if (XSizing == SizingMode::Auto) {
-        size.x = maxExtent.x;
-    }
-
-    if (YSizing == SizingMode::Auto) {
-        size.y = maxExtent.y;
-    }
-
-    return size;
+    return maxExtent;
 }
 
 void Container::loadTree(const DependencyContainer& deps) {

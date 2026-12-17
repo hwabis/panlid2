@@ -11,6 +11,7 @@
 #include <glm/matrix.hpp>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace panlid2 {
@@ -75,26 +76,22 @@ bool Drawable::Contains(glm::vec2 screenPos) const {
            local->y < drawSize.y;
 }
 
-glm::vec2 Drawable::GetDrawSize() const {
-    // todo this check should happen immediately when we set axes to auto
-    if (XSizing == SizingMode::Auto || YSizing == SizingMode::Auto) {
-        throw std::runtime_error("Axes cannot be Auto in a Drawable without children");
+float Drawable::GetDrawSizeOnAxis(int axis) const {
+    SizingMode axisMode = axis == 0 ? XSizing : YSizing;
+    float axisAbsolute = axis == 0 ? Size.x : Size.y;
+
+    switch (axisMode) {
+    case SizingMode::Absolute:
+        return axisAbsolute;
+    case SizingMode::Relative:
+        return parent_ != nullptr ? axisAbsolute * parent_->GetDrawSizeOnAxis(axis) : 0.0F;
+    case SizingMode::Auto:
+        throw std::runtime_error("Axis sizing cannot be Auto in a Drawable without children");
     }
-
-    return GetBaseDrawSize();
+    std::unreachable();
 }
 
-glm::vec2 Drawable::GetBaseDrawSize() const {
-    const bool needsParent = XSizing == SizingMode::Relative || YSizing == SizingMode::Relative;
-
-    const glm::vec2 parentSize =
-        (needsParent && parent_ != nullptr) ? parent_->GetBaseDrawSize() : glm::vec2{0.0F};
-
-    return {
-        XSizing == SizingMode::Relative ? Size.x * parentSize.x : Size.x,
-        YSizing == SizingMode::Relative ? Size.y * parentSize.y : Size.y,
-    };
-}
+glm::vec2 Drawable::GetDrawSize() const { return {GetDrawSizeOnAxis(0), GetDrawSizeOnAxis(1)}; }
 
 IFrameBasedClock* Drawable::GetClock() const {
     if (clock_ != nullptr) {

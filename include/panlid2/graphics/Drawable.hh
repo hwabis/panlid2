@@ -47,10 +47,9 @@ class Drawable {
     [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
 
     [[nodiscard]] virtual bool Contains(glm::vec2 screenPos) const;
-    [[nodiscard]] virtual glm::vec2 GetDrawSize() const;
 
-    // Gets draw size knowing that axes sizing cannot be Auto
-    [[nodiscard]] glm::vec2 GetBaseDrawSize() const;
+    [[nodiscard]] virtual float GetDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
+    [[nodiscard]] glm::vec2 GetDrawSize() const;
 
     [[nodiscard]] IFrameBasedClock* GetClock() const;
     // Sets clock for this and all descendents without their own override
