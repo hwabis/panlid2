@@ -9,7 +9,6 @@
 #include <cstdio>
 #include <format>
 #include <mutex>
-#include <print>
 #include <stdexcept>
 #include <utility>
 #include <vector>
