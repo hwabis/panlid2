@@ -3,8 +3,7 @@
 #include "panlid2/timing/IClock.hh"
 #include <algorithm>
 #include <atomic>
-#include <cstdio>
-#include <print>
+#include <format>
 #include <stdexcept>
 #include <thread>
 
@@ -20,8 +19,7 @@ double ThrottledFrameClock::GetMaxUpdateHz() const {
 
 void ThrottledFrameClock::SetMaxUpdateHz(double hz) {
     if (hz < 0.0) {
-        std::println(stderr, "Throttled clock hz cannot be negative");
-        throw std::runtime_error("");
+        throw std::runtime_error(std::format("Throttled clock hz cannot be negative: {:.2f}", hz));
     }
 
     maxUpdateHz_.store(hz, std::memory_order_relaxed);

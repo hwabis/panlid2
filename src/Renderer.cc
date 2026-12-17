@@ -15,9 +15,11 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <format>
+#include <mutex>
 #include <optional>
-#include <print>
 #include <span>
+#include <spdlog/spdlog.h>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
@@ -51,8 +53,10 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
         // todo knowing about PipelineStore::kMaxVertexBufferSize is a little awkward
         if ((vertices.size() + kVerticesPerDrawInfo) * sizeof(vertices[0]) >
             PipelineStore::kMaxVertexBufferSize) {
-            std::println(stderr,
-                         "This pipeline cannot fit any more vertices into the vertex buffer");
+            static std::once_flag logged;
+            std::call_once(logged, [&] {
+                spdlog::error("This pipeline cannot fit any more vertices into the vertex buffer");
+            });
             continue;
         }
 
@@ -105,7 +109,9 @@ SDL_GPUPresentMode PickPresentMode(SDL_GPUDevice* device, SDL_Window* window, Fr
         return SDL_GPU_PRESENTMODE_VSYNC;
     }
 
-    // Note: on Windows (windowed, 60 Hz) the mailbox modes top out at ~120 fps even for Refresh4x
+    // Note: on Windows (windowed, 60 Hz) the mailbox modes top out at ~120 fps even for
+    // Refresh4x. But it properly goes to 240 when minimized or covered. todo try directx
+    // instead
     for (SDL_GPUPresentMode mode : {SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_IMMEDIATE}) {
         if (SDL_WindowSupportsGPUPresentMode(device, window, mode)) {
             return mode;
@@ -122,15 +128,14 @@ Renderer::Renderer(SDL_Window* window, SDL_GPUDevice* device)
       pipelines_(device, SDL_GetGPUSwapchainTextureFormat(device, window)), textures_(device),
       defaultSampler_(CreateDefaultSampler(device)) {
     if (!windowClaim_) {
-        std::println(stderr, "{}", SDL_GetError());
-        throw std::runtime_error("");
+        throw std::runtime_error(std::format("GPU device window claim failed: {}", SDL_GetError()));
     }
 
     constexpr Uint32 kFramesInFlight = 2;
     SDL_SetGPUAllowedFramesInFlight(device_, kFramesInFlight);
 
     const SDL_DisplayMode* display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-    std::println(stderr, "starting. display {:.2f} Hz",
+    spdlog::info("Renderer starting. Display {:.2f} Hz",
                  display != nullptr ? display->refresh_rate : 0.0F);
 }
 
@@ -159,7 +164,10 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     for (const auto& [pipelineKey, vertices] : toDraw.Vertices) {
         const GpuPipeline* pipeline = pipelines_.Resolve(pipelineKey);
         if (pipeline == nullptr) {
-            std::println(stderr, "Tried to get an unloaded pipeline!");
+            static std::once_flag logged;
+            std::call_once(logged, [&] {
+                spdlog::error("Tried to get an unloaded pipeline (key {})", pipelineKey.Key);
+            });
             pipeline = pipelines_.Resolve(PipelineKey{0});
         }
 
@@ -196,7 +204,8 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     for (const auto& draw : toDraw.Draws) {
         const GpuPipeline* pipeline = pipelines_.Resolve(draw.PipeKey);
         if (pipeline == nullptr) {
-            std::println(stderr, "Tried to get an unloaded pipeline!");
+            static std::once_flag logged;
+            std::call_once(logged, [&] { spdlog::error("Tried to get an unloaded pipeline"); });
             pipeline = pipelines_.Resolve(PipelineKey{0});
         }
 
@@ -236,12 +245,12 @@ FrameLimit Renderer::SetFrameLimit(FrameLimit limit) {
     const SDL_GPUPresentMode mode = PickPresentMode(device_, window_, limit);
 
     if (!SDL_SetGPUSwapchainParameters(device_, window_, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
-        std::println(stderr, "Failed to set present mode: {}", SDL_GetError());
+        spdlog::error("Failed to set present mode: {}", SDL_GetError());
         return currentLimit_;
     }
 
     if (limit != FrameLimit::VSync && mode == SDL_GPU_PRESENTMODE_VSYNC) {
-        std::println(stderr, "Present mode for the requested limit is unsupported, using VSync");
+        spdlog::warn("Present mode for the requested limit is unsupported, using VSync");
     }
 
     currentLimit_ = (mode == SDL_GPU_PRESENTMODE_VSYNC) ? FrameLimit::VSync : limit;

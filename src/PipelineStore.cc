@@ -7,6 +7,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
 #include <cstdio>
+#include <format>
 #include <mutex>
 #include <print>
 #include <stdexcept>
@@ -34,9 +35,8 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
 
     if (shader == nullptr) {
-        std::println(stderr, "Failed to load {} shader file: {}", isVert ? "Vert" : "Frag",
-                     SDL_GetError());
-        throw std::runtime_error("");
+        throw std::runtime_error(std::format("Failed to load {} shader file: {}",
+                                             isVert ? "Vert" : "Frag", SDL_GetError()));
     }
 
     return shader;
@@ -140,8 +140,8 @@ void PipelineStore::BuildPendingPipelines() {
         SdlGpuGraphicsPipelineHandle pipeline = {
             device_, SDL_CreateGPUGraphicsPipeline(device_, &pipelineInfo)};
         if (pipeline == nullptr) {
-            std::println(stderr, "Failed to create graphics pipeline: {}", SDL_GetError());
-            throw std::runtime_error("");
+            throw std::runtime_error(
+                std::format("Failed to create graphics pipeline: {}", SDL_GetError()));
         }
 
         SDL_GPUBufferCreateInfo gpuBufferInfo{
@@ -150,8 +150,8 @@ void PipelineStore::BuildPendingPipelines() {
         };
         SdlGpuBufferHandle vertexBuffer{device_, SDL_CreateGPUBuffer(device_, &gpuBufferInfo)};
         if (vertexBuffer == nullptr) {
-            std::println(stderr, "Failed to create vertex buffer: {}", SDL_GetError());
-            throw std::runtime_error("");
+            throw std::runtime_error(
+                std::format("Failed to create vertex buffer: {}", SDL_GetError()));
         }
 
         SDL_GPUTransferBufferCreateInfo transferInfo{
@@ -161,8 +161,8 @@ void PipelineStore::BuildPendingPipelines() {
         SdlGpuTransferBufferHandle transferBuffer{
             device_, SDL_CreateGPUTransferBuffer(device_, &transferInfo)};
         if (transferBuffer == nullptr) {
-            std::println(stderr, "Failed to create transfer buffer: {}", SDL_GetError());
-            throw std::runtime_error("");
+            throw std::runtime_error(
+                std::format("Failed to create transfer buffer: {}", SDL_GetError()));
         }
 
         built_.push_back({

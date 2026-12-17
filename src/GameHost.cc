@@ -17,9 +17,9 @@
 #include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
-#include <cstdio>
+#include <format>
 #include <memory>
-#include <print>
+#include <spdlog/spdlog.h>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -116,24 +116,22 @@ GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> cust
 void GameHost::Run(std::unique_ptr<Container> game) {
     SdlContext sdl{SDL_INIT_VIDEO};
     if (!sdl) {
-        std::println(stderr, "{}", SDL_GetError());
-        return;
+        throw std::runtime_error(std::format("Could not init SDL: {}", SDL_GetError()));
     }
 
     SDL_WindowFlags windowMode = ToSdl(config_.WinMode);
 
     // todo create window only when everything else ready so we don't have black window on startup
+    // todo set correct size in borderless mode
     SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.WindowWidth,
                                             config_.WindowHeight, windowMode)};
     if (window == nullptr) {
-        std::println(stderr, "{}", SDL_GetError());
-        return;
+        throw std::runtime_error(std::format("Could not create window: {}", SDL_GetError()));
     }
 
     SdlGpuDeviceHandle device{SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan")};
     if (device == nullptr) {
-        std::println(stderr, "{}", SDL_GetError());
-        throw std::runtime_error("");
+        throw std::runtime_error(std::format("Could not create GPU device: {}", SDL_GetError()));
     }
 
     Renderer renderer{window, device};
@@ -171,7 +169,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         if (threadingModeChangeRequested) {
             updateThread.ToggleThreadingMode();
             threadingModeChangeRequested = false;
-            std::println("Threading mode cycled");
+            spdlog::info("Threading mode cycled");
         }
 
         if (frameLimitChangeRequested) {
@@ -190,7 +188,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
             activeFrameLimit = renderer.SetFrameLimit(activeFrameLimit);
             setNewClockHz(monitorRefreshRate, activeFrameLimit);
             frameLimitChangeRequested = false;
-            std::println("Frame limit cycled");
+            spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
         }
 
         updateThread.Tick();

@@ -9,7 +9,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <print>
 #include <ranges>
 #include <stdexcept>
 #include <vector>
@@ -35,8 +34,7 @@ class Container : public Drawable {
 
     template <std::derived_from<Drawable> T> T& Add(std::unique_ptr<T> child) {
         if (child == nullptr) {
-            std::println(stderr, "Cannot add nullptr child to Container");
-            throw std::runtime_error("");
+            throw std::runtime_error("Cannot add nullptr child to Container");
         }
 
         child->parent_ = this;

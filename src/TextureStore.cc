@@ -12,9 +12,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <format>
 #include <mutex>
 #include <optional>
-#include <print>
+#include <spdlog/spdlog.h>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -53,13 +54,13 @@ Texture TextureStore::Get(std::string path) {
         std::string full = basePath_ + path;
         SdlSurfaceHandle raw{IMG_Load(full.c_str())};
         if (raw == nullptr) {
-            std::println(stderr, "Failed to load texture '{}': {}", full, SDL_GetError());
+            spdlog::error("Failed to load texture '{}': {}", full, SDL_GetError());
             return std::nullopt;
         }
 
         SdlSurfaceHandle rgba{SDL_ConvertSurface(raw, SDL_PIXELFORMAT_RGBA32)};
         if (rgba == nullptr) {
-            std::println(stderr, "Failed to convert texture '{}': {}", full, SDL_GetError());
+            spdlog::error("Failed to convert texture '{}': {}", full, SDL_GetError());
             return std::nullopt;
         }
 
@@ -109,7 +110,7 @@ void TextureStore::UploadPendingTextures() {
 
         SDL_GPUTexture* rawTex = SDL_CreateGPUTexture(device_, &texInfo);
         if (rawTex == nullptr) {
-            std::println(stderr, "Failed to create GPU texture: {}", SDL_GetError());
+            spdlog::error("Failed to create GPU texture: {}", SDL_GetError());
             uploaded_.push_back({}); // keep indices aligned
             continue;
         }
@@ -120,8 +121,8 @@ void TextureStore::UploadPendingTextures() {
         };
         SDL_GPUTransferBuffer* transferBuf = SDL_CreateGPUTransferBuffer(device_, &transferInfo);
         if (transferBuf == nullptr) {
-            std::println(stderr, "Failed to create transfer buffer: {}", SDL_GetError());
-            throw std::runtime_error("");
+            throw std::runtime_error(
+                std::format("Failed to create transfer buffer: {}", SDL_GetError()));
         }
 
         auto* dstBytes =
@@ -169,7 +170,10 @@ Texture TextureStore::enqueueSurface(SdlSurfaceHandle surface) {
 
 const GpuTexture* TextureStore::Resolve(TextureKey key) const {
     if (key.Key >= uploaded_.size()) {
-        std::println(stderr, "Failed to resolve texture. Key out of range");
+        static std::once_flag logged;
+        std::call_once(logged, [&] {
+            spdlog::error("Failed to resolve texture. Key out of range ({})", key.Key);
+        });
         return nullptr;
     }
 

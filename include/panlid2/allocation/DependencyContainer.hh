@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstdio>
-#include <print>
+#include <format>
 #include <stdexcept>
 #include <type_traits>
 #include <typeindex>
@@ -27,8 +26,7 @@ class DependencyContainer {
         T* dep = TryGet<T>();
 
         if (dep == nullptr) {
-            std::println(stderr, "Missing dependency: {}", typeid(T).name());
-            throw std::runtime_error("");
+            throw std::runtime_error(std::format("Missing dependency: {}", typeid(T).name()));
         }
 
         return *dep;
