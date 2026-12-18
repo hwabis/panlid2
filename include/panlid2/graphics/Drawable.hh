@@ -10,7 +10,6 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <vector>
 
