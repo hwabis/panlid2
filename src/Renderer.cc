@@ -193,7 +193,6 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
 
     SDL_GPUColorTargetInfo target{
         .texture = texture,
-        .clear_color = {.r = 0.5F, .g = 0.2F, .b = 0.3F, .a = 1.0F},
         .load_op = SDL_GPU_LOADOP_CLEAR,
         .store_op = SDL_GPU_STOREOP_STORE,
     };

@@ -5,6 +5,7 @@
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/graphics/Sprite.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include <chrono>
@@ -47,6 +48,38 @@ class SampleGame : public Container {
             // might need autosizeaxes stuff
             s.Size = {200, 50};
             s.Tex = textures.Get("assets/textures/test.png");
+        });
+
+        Add<Container>([](Container& c) {
+            c.Anchor = Anchor::Center;
+            c.Origin = Anchor::Center;
+            c.XSizing = SizingMode::Auto;
+            c.YSizing = SizingMode::Auto;
+
+            c.Add<Sprite>([](Sprite& s) {
+                s.XSizing = panlid2::SizingMode::Relative;
+                s.YSizing = panlid2::SizingMode::Relative;
+                s.Size = {1, 1};
+                s.Color = {.2, .2, .2, 1};
+            });
+            c.Add<Sprite>([](Sprite& s) {
+                s.Size = {100, 40};
+                s.Color = {1, 0, 0, 1};
+                s.Scale = {2, 1};
+            });
+            c.Add<Sprite>([](Sprite& s) {
+                s.Origin = Anchor::Center;
+                s.Position = {80, 30};
+                s.Size = {60, 60};
+                s.Color = {0, 1, 0, 1};
+            });
+        });
+
+        Add<Sprite>([&](Sprite& s) {
+            s.Anchor = Anchor::BottomLeft;
+            s.Origin = Anchor::BottomLeft;
+            s.XSizing = panlid2::SizingMode::Relative;
+            s.Size = {0.8, 100};
         });
     }
 
