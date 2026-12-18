@@ -1,10 +1,13 @@
+#include "TextureStore.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/graphics/Sprite.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cstdio>
 #include <glm/vec2.hpp>
 #include <stdexcept>
 
@@ -304,4 +307,85 @@ TEST_CASE("An Auto container is placed using its measured size", "[Sizing][Auto]
     REQUIRE_THAT(quad[0].y, WithinAbs(40, kEps));
     REQUIRE_THAT(quad[2].x, WithinAbs(120, kEps));
     REQUIRE_THAT(quad[2].y, WithinAbs(60, kEps));
+}
+
+TEST_CASE("An Auto sprite is as big as its texture", "[Sizing][Sprite]") {
+    TextureStore store{nullptr};
+
+    Sprite s;
+    s.Tex = store.Get("assets/textures/pixel4x2.png");
+    s.XSizing = SizingMode::Auto;
+    s.YSizing = SizingMode::Auto;
+
+    RequireSize(s, 4, 2);
+}
+
+TEST_CASE("A sprite is Absolute by default and ignores its texture size", "[Sizing][Sprite]") {
+    TextureStore store{nullptr};
+
+    Sprite s;
+    s.Tex = store.Get("assets/textures/pixel4x2.png");
+    s.Size = {10, 20};
+
+    RequireSize(s, 10, 20);
+}
+
+TEST_CASE("A sprite can be Auto on one axis only", "[Sizing][Sprite]") {
+    TextureStore store{nullptr};
+
+    Sprite s;
+    s.Tex = store.Get("assets/textures/pixel4x2.png");
+    s.XSizing = SizingMode::Auto;
+    s.Size = {999, 50};
+
+    RequireSize(s, 4, 50);
+}
+
+TEST_CASE("An Auto sprite with the placeholder texture is 1x1", "[Sizing][Sprite]") {
+    TextureStore store{nullptr};
+
+    Sprite s;
+    s.Tex = store.Get("assets/textures/does_not_exist.png");
+    s.XSizing = SizingMode::Auto;
+    s.YSizing = SizingMode::Auto;
+
+    RequireSize(s, 1, 1);
+}
+
+TEST_CASE("An Auto container wraps an Auto sprite", "[Sizing][Sprite][Auto]") {
+    TextureStore store{nullptr};
+
+    Container c;
+    c.XSizing = SizingMode::Auto;
+    c.YSizing = SizingMode::Auto;
+
+    auto& s = c.Add<Sprite>();
+    s.Tex = store.Get("assets/textures/pixel4x2.png");
+    s.XSizing = SizingMode::Auto;
+    s.YSizing = SizingMode::Auto;
+    s.Position = {10, 10};
+
+    RequireSize(c, 14, 12);
+}
+
+TEST_CASE("A Relative background fills a container wrapped around an Auto sprite",
+          "[Sizing][Sprite][Auto][Relative]") {
+    TextureStore store{nullptr};
+
+    Container c;
+    c.XSizing = SizingMode::Auto;
+    c.YSizing = SizingMode::Auto;
+
+    auto& background = c.Add<Sprite>();
+    background.XSizing = SizingMode::Relative;
+    background.YSizing = SizingMode::Relative;
+    background.Size = {1, 1};
+
+    auto& s = c.Add<Sprite>();
+    s.Tex = store.Get("assets/textures/pixel4x2.png");
+    s.XSizing = SizingMode::Auto;
+    s.YSizing = SizingMode::Auto;
+
+    RequireSize(c, 4, 2);
+    RequireSize(background, 4, 2);
 }
