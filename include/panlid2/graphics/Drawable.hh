@@ -45,11 +45,9 @@ class Drawable {
     [[nodiscard]] glm::mat3 GetLocalMatrix() const;
     [[nodiscard]] glm::mat3 GetWorldMatrix() const;
     [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
+    [[nodiscard]] glm::vec2 GetDrawSize() const;
 
     [[nodiscard]] virtual bool Contains(glm::vec2 screenPos) const;
-
-    [[nodiscard]] virtual float GetDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
-    [[nodiscard]] glm::vec2 GetDrawSize() const;
 
     [[nodiscard]] IFrameBasedClock* GetClock() const;
     // Sets clock for this and all descendents without their own override
@@ -71,6 +69,8 @@ class Drawable {
     virtual void loadTree(const DependencyContainer& deps);
     virtual void updateTree();
     virtual void drawTree(std::vector<DrawInfo>& total);
+
+    [[nodiscard]] virtual float getDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;

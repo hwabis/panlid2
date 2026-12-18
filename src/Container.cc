@@ -31,42 +31,6 @@ void Container::Clear() {
     }
 }
 
-float Container::GetDrawSizeOnAxis(int axis) const {
-    const SizingMode axisMode = axis == 0 ? XSizing : YSizing;
-
-    if (axisMode != SizingMode::Auto) {
-        return Drawable::GetDrawSizeOnAxis(axis);
-    }
-
-    float maxExtent = 0.0F;
-
-    for (const auto& child : children_) {
-        if (child->isPendingRemoval_) {
-            continue;
-        }
-
-        const SizingMode childMode = axis == 0 ? child->XSizing : child->YSizing;
-
-        // Relative children fill whatever the others make, so they don't take part
-        if (childMode == SizingMode::Relative) {
-            continue;
-        }
-
-        if (GetAnchorFactor(child->Anchor)[axis] != 0.0F) {
-            throw std::runtime_error("Container with Auto sizing cannot have non-TopLeft-anchored "
-                                     "child on the same axis");
-        }
-
-        const float scaledSize = child->GetDrawSizeOnAxis(axis) * child->Scale[axis];
-        const float start =
-            child->Position[axis] - GetAnchorFactor(child->Origin)[axis] * scaledSize;
-
-        maxExtent = std::max(maxExtent, start + scaledSize);
-    }
-
-    return maxExtent;
-}
-
 void Container::loadTree(const DependencyContainer& deps) {
     Drawable::loadTree(deps);
 
@@ -113,6 +77,42 @@ void Container::drawTree(std::vector<DrawInfo>& total) {
 
         child->drawTree(total);
     }
+}
+
+float Container::getDrawSizeOnAxis(int axis) const {
+    const SizingMode axisMode = axis == 0 ? XSizing : YSizing;
+
+    if (axisMode != SizingMode::Auto) {
+        return Drawable::getDrawSizeOnAxis(axis);
+    }
+
+    float maxExtent = 0.0F;
+
+    for (const auto& child : children_) {
+        if (child->isPendingRemoval_) {
+            continue;
+        }
+
+        const SizingMode childMode = axis == 0 ? child->XSizing : child->YSizing;
+
+        // Relative children fill whatever the others make, so they don't take part
+        if (childMode == SizingMode::Relative) {
+            continue;
+        }
+
+        if (GetAnchorFactor(child->Anchor)[axis] != 0.0F) {
+            throw std::runtime_error("Container with Auto sizing cannot have non-TopLeft-anchored "
+                                     "child on the same axis");
+        }
+
+        const float scaledSize = child->getDrawSizeOnAxis(axis) * child->Scale[axis];
+        const float start =
+            child->Position[axis] - GetAnchorFactor(child->Origin)[axis] * scaledSize;
+
+        maxExtent = std::max(maxExtent, start + scaledSize);
+    }
+
+    return maxExtent;
 }
 
 } // namespace panlid2
