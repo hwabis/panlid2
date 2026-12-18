@@ -6,7 +6,6 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
-#include <array>
 #include <glm/glm.hpp>
 #include <memory>
 #include <optional>
@@ -42,10 +41,10 @@ class Drawable {
 
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
     [[nodiscard]] std::optional<glm::vec2> ToLocalSpace(glm::vec2 screenPos) const;
+
+    [[nodiscard]] glm::vec2 GetDrawSize() const;
     [[nodiscard]] glm::mat3 GetLocalMatrix() const;
     [[nodiscard]] glm::mat3 GetWorldMatrix() const;
-    [[nodiscard]] std::array<glm::vec2, 4> GetScreenSpaceDrawQuad() const;
-    [[nodiscard]] glm::vec2 GetDrawSize() const;
 
     [[nodiscard]] virtual bool Contains(glm::vec2 screenPos) const;
 
@@ -60,16 +59,22 @@ class Drawable {
     virtual void Update() {}
     // todo OnEvent (OnInput?)
     // todo LoadComplete
-    [[nodiscard]] virtual std::optional<DrawInfo> CreateDrawInfo() const { return std::nullopt; }
+    [[nodiscard]] virtual std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& /*world*/,
+                                                                 glm::vec2 /*drawSize*/) const {
+        return std::nullopt;
+    }
 
     [[nodiscard]] virtual float GetDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
   private:
     friend class Container;
 
+    [[nodiscard]] glm::mat3 getLocalMatrix(glm::vec2 parentDrawSize, glm::vec2 drawSize) const;
+
     virtual void loadTree(const DependencyContainer& deps);
     virtual void updateTree();
-    virtual void drawTree(std::vector<DrawInfo>& total);
+    virtual void drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWorld,
+                          glm::vec2 parentDrawSize);
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;

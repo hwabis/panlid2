@@ -89,3 +89,18 @@ class SampleGame : public Container {
   private:
     Box* b_ = nullptr;
 };
+
+class Stress : public Container {
+  public:
+    Stress(int perLevel, int depth) {
+        for (int i = 0; i < perLevel; ++i) {
+            auto& s = Add<Sprite>();
+            s.Size = {4, 4};
+            s.Position = {static_cast<float>(i % 100) * 5, static_cast<float>(i / 100) * 5};
+            s.Color = {1, 1, 1, 0.5F};
+        }
+        if (depth > 0) {
+            Add<Stress>(perLevel, depth - 1);
+        }
+    }
+};

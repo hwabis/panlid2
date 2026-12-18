@@ -5,9 +5,9 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
-#include <atomic>
 #include <exception>
 #include <mutex>
+#include <spdlog/spdlog.h>
 #include <stop_token>
 #include <thread>
 #include <vector>
@@ -72,7 +72,7 @@ void UpdateThread::tick() {
     game_->updateTree();
     auto& info = drawBuf_->GetForWrite();
     info.clear();
-    game_->drawTree(info);
+    game_->drawTree(info, glm::mat3{1.0F}, glm::vec2{0.0F});
     drawBuf_->Publish();
 }
 

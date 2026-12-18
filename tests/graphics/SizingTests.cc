@@ -2,12 +2,12 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/GraphicsUtils.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/graphics/Sprite.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include <cstdio>
 #include <glm/vec2.hpp>
 #include <stdexcept>
 
@@ -267,7 +267,7 @@ TEST_CASE("Screen space quad uses the draw size", "[Sizing][Relative]") {
     child.YSizing = SizingMode::Relative;
     child.Size = {0.5F, 0.5F};
 
-    const auto quad = child.GetScreenSpaceDrawQuad();
+    const auto quad = ComputeScreenSpaceDrawQuad(child.GetWorldMatrix(), child.GetDrawSize());
 
     REQUIRE_THAT(quad[0].x, WithinAbs(10, kEps));
     REQUIRE_THAT(quad[0].y, WithinAbs(20, kEps));
@@ -302,7 +302,7 @@ TEST_CASE("An Auto container is placed using its measured size", "[Sizing][Auto]
     auto& inner = autoBox.Add<Drawable>();
     inner.Size = {40, 20};
 
-    const auto quad = autoBox.GetScreenSpaceDrawQuad();
+    const auto quad = ComputeScreenSpaceDrawQuad(autoBox.GetWorldMatrix(), autoBox.GetDrawSize());
     REQUIRE_THAT(quad[0].x, WithinAbs(80, kEps));
     REQUIRE_THAT(quad[0].y, WithinAbs(40, kEps));
     REQUIRE_THAT(quad[2].x, WithinAbs(120, kEps));

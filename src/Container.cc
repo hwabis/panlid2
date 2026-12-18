@@ -103,15 +103,19 @@ void Container::updateTree() {
     }
 }
 
-void Container::drawTree(std::vector<DrawInfo>& total) {
-    Drawable::drawTree(total);
+void Container::drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWorld,
+                         glm::vec2 parentDrawSize) {
+    const glm::vec2 drawSize = GetDrawSize();
+    const glm::mat3 world = parentWorld * getLocalMatrix(parentDrawSize, drawSize);
+
+    if (auto info = CreateDrawInfo(world, drawSize)) {
+        total.push_back(*info);
+    }
 
     for (auto& child : children_) {
-        if (child->isPendingRemoval_) {
-            continue;
+        if (!child->isPendingRemoval_) {
+            child->drawTree(total, world, drawSize);
         }
-
-        child->drawTree(total);
     }
 }
 

@@ -5,7 +5,6 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
-#include <array>
 #include <cstdlib>
 #include <glm/gtx/matrix_transform_2d.hpp>
 #include <glm/matrix.hpp>
@@ -33,41 +32,6 @@ std::optional<glm::vec2> Drawable::ToLocalSpace(glm::vec2 screenPos) const {
     return glm::inverse(world) * glm::vec3{screenPos, 1.0F};
 }
 
-glm::mat3 Drawable::GetLocalMatrix() const {
-    // todo calculate only on invalidation
-    glm::mat3 mat{1.0F};
-
-    glm::vec2 anchorOffset =
-        parent_ != nullptr ? parent_->GetDrawSize() * GetAnchorFactor(Anchor) : glm::vec2{0.0F};
-    mat = glm::translate(mat, Position + anchorOffset);
-    mat = glm::rotate(mat, Rotation.Radians);
-    glm::mat3 shear{1.0F};
-    shear[1][0] = Shear.x;
-    shear[0][1] = Shear.y;
-    mat *= shear;
-    mat = glm::scale(mat, Scale);
-    mat = glm::translate(mat, -GetDrawSize() * GetAnchorFactor(Origin));
-
-    return mat;
-}
-
-glm::mat3 Drawable::GetWorldMatrix() const {
-    // todo calculate only on invalidation
-    return parent_ != nullptr ? parent_->GetWorldMatrix() * GetLocalMatrix() : GetLocalMatrix();
-}
-
-std::array<glm::vec2, 4> Drawable::GetScreenSpaceDrawQuad() const {
-    const glm::mat3 worldMat = GetWorldMatrix();
-    const glm::vec2 drawSize = GetDrawSize();
-
-    return {
-        worldMat * glm::vec3{0.0F, 0.0F, 1.0F},
-        worldMat * glm::vec3{drawSize.x, 0.0F, 1.0F},
-        worldMat * glm::vec3{drawSize.x, drawSize.y, 1.0F},
-        worldMat * glm::vec3{0.0F, drawSize.y, 1.0F},
-    };
-}
-
 bool Drawable::Contains(glm::vec2 screenPos) const {
     const auto local = ToLocalSpace(screenPos);
     const glm::vec2 drawSize = GetDrawSize();
@@ -77,6 +41,15 @@ bool Drawable::Contains(glm::vec2 screenPos) const {
 }
 
 glm::vec2 Drawable::GetDrawSize() const { return {GetDrawSizeOnAxis(0), GetDrawSizeOnAxis(1)}; }
+
+glm::mat3 Drawable::GetLocalMatrix() const {
+    glm::vec2 parentDrawSize = parent_ != nullptr ? parent_->GetDrawSize() : glm::vec2{0.0F};
+    return getLocalMatrix(parentDrawSize, GetDrawSize());
+}
+
+glm::mat3 Drawable::GetWorldMatrix() const {
+    return parent_ != nullptr ? parent_->GetWorldMatrix() * GetLocalMatrix() : GetLocalMatrix();
+}
 
 IFrameBasedClock* Drawable::GetClock() const {
     if (clock_ != nullptr) {
@@ -113,6 +86,23 @@ float Drawable::GetDrawSizeOnAxis(int axis) const {
     std::unreachable();
 }
 
+glm::mat3 Drawable::getLocalMatrix(glm::vec2 parentDrawSize, glm::vec2 drawSize) const {
+    glm::mat3 mat{1.0F};
+
+    glm::vec2 anchorOffset =
+        parent_ != nullptr ? parentDrawSize * GetAnchorFactor(Anchor) : glm::vec2{0.0F};
+    mat = glm::translate(mat, Position + anchorOffset);
+    mat = glm::rotate(mat, Rotation.Radians);
+    glm::mat3 shear{1.0F};
+    shear[1][0] = Shear.x;
+    shear[0][1] = Shear.y;
+    mat *= shear;
+    mat = glm::scale(mat, Scale);
+    mat = glm::translate(mat, -drawSize * GetAnchorFactor(Origin));
+
+    return mat;
+}
+
 void Drawable::loadTree(const DependencyContainer& deps) {
     if (!isLoaded_) {
         Load(deps);
@@ -122,10 +112,12 @@ void Drawable::loadTree(const DependencyContainer& deps) {
 
 void Drawable::updateTree() { Update(); }
 
-void Drawable::drawTree(std::vector<DrawInfo>& total) {
-    auto info = CreateDrawInfo();
+void Drawable::drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWorld,
+                        glm::vec2 parentDrawSize) {
+    const glm::vec2 drawSize = GetDrawSize();
+    const glm::mat3 world = parentWorld * getLocalMatrix(parentDrawSize, drawSize);
 
-    if (info) {
+    if (auto info = CreateDrawInfo(world, drawSize)) {
         total.push_back(*info);
     }
 }

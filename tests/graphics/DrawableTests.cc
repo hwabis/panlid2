@@ -1,5 +1,9 @@
 #include "panlid2/graphics/Anchor.hh"
+#include "panlid2/graphics/Angle.hh"
+#include "panlid2/graphics/Box.hh"
+#include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/GraphicsUtils.hh"
 #include "panlid2/timing/FramedClock.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ManualClock.hh"
@@ -9,9 +13,6 @@
 #include <chrono>
 #include <glm/vec2.hpp>
 #include <memory>
-#include <panlid2/graphics/Angle.hh>
-#include <panlid2/graphics/Box.hh>
-#include <panlid2/graphics/Container.hh>
 
 using namespace panlid2;
 using namespace std::chrono_literals;
@@ -45,7 +46,7 @@ TEST_CASE("Quad points move with size", "[Drawable][Transform]") {
     d.Position = {10, 20};
     d.Size = {40, 30};
 
-    auto quad = d.GetScreenSpaceDrawQuad();
+    auto quad = ComputeScreenSpaceDrawQuad(d.GetWorldMatrix(), d.GetDrawSize());
 
     RequireNear(quad[0], {10, 20});
     RequireNear(quad[1], {50, 20});
@@ -60,7 +61,7 @@ TEST_CASE("Rotation pivots around center origin", "[Drawable][Transform]") {
     d.Origin = Anchor::Center;
     d.Rotation = Angle::FromDegrees(90);
 
-    auto quad = d.GetScreenSpaceDrawQuad();
+    auto quad = ComputeScreenSpaceDrawQuad(d.GetWorldMatrix(), d.GetDrawSize());
 
     RequireNear(quad[0], {110, 80});
     RequireNear(quad[1], {110, 120});
@@ -74,7 +75,7 @@ TEST_CASE("Rotation pivots around top-left origin", "[Drawable][Transform]") {
     d.Size = {40, 20};
     d.Rotation = Angle::FromDegrees(90);
 
-    auto quad = d.GetScreenSpaceDrawQuad();
+    auto quad = ComputeScreenSpaceDrawQuad(d.GetWorldMatrix(), d.GetDrawSize());
 
     RequireNear(quad[0], {10, 10});
     RequireNear(quad[1], {10, 50});
@@ -89,7 +90,7 @@ TEST_CASE("Scale expands around center origin", "[Drawable][Transform]") {
     d.Origin = Anchor::Center;
     d.Scale = {2, 2};
 
-    auto quad = d.GetScreenSpaceDrawQuad();
+    auto quad = ComputeScreenSpaceDrawQuad(d.GetWorldMatrix(), d.GetDrawSize());
 
     RequireNear(quad[0], {90, 90});
     RequireNear(quad[2], {110, 110});
@@ -100,7 +101,7 @@ TEST_CASE("Positive Shear.x slides the bottom edge to the right", "[Drawable][Tr
     d.Size = {10, 10};
     d.Shear = {0.5F, 0.0F};
 
-    auto quad = d.GetScreenSpaceDrawQuad();
+    auto quad = ComputeScreenSpaceDrawQuad(d.GetWorldMatrix(), d.GetDrawSize());
 
     RequireNear(quad[0], {0, 0});
     RequireNear(quad[1], {10, 0});
@@ -149,7 +150,7 @@ TEST_CASE("Anchor offsets by the parent's size", "[Drawable][Transform]") {
         d.Origin = Anchor::BottomRight;
     });
 
-    auto quad = child.GetScreenSpaceDrawQuad();
+    auto quad = ComputeScreenSpaceDrawQuad(child.GetWorldMatrix(), child.GetDrawSize());
     RequireNear(quad[0], {90, 90});
     RequireNear(quad[2], {100, 100});
 }

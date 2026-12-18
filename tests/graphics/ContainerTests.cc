@@ -3,6 +3,7 @@
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/GraphicsUtils.hh"
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
@@ -59,9 +60,10 @@ class Recorder : public Container {
 
 class DrawnDrawable : public Drawable {
   protected:
-    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo() const override {
+    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& world,
+                                                         glm::vec2 drawSize) const override {
         return DrawInfo{
-            .Quad = GetScreenSpaceDrawQuad(),
+            .Quad = ComputeScreenSpaceDrawQuad(world, drawSize),
             .Color = Color,
         };
     }

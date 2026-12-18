@@ -8,7 +8,7 @@
 int main(int argc, char** argv) {
     try {
         panlid2::GameHost host{{}};
-        host.Run(std::make_unique<SampleGame>());
+        host.Run(std::make_unique<Stress>(1000, 9));
     } catch (const std::exception& e) {
         spdlog::critical("Fatal exception: {}", e.what());
         spdlog::shutdown();

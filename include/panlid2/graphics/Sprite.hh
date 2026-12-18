@@ -12,7 +12,8 @@ class Sprite : public Drawable {
     Texture Tex{};
 
   protected:
-    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo() const override;
+    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& world,
+                                                         glm::vec2 drawSize) const override;
     [[nodiscard]] float GetDrawSizeOnAxis(int axis) const override;
 };
 
