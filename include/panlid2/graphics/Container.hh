@@ -63,6 +63,8 @@ class Container : public Drawable {
   protected:
     virtual void ConfigureChildDependencies(DependencyContainer& /*scope*/) {}
 
+    [[nodiscard]] float GetDrawSizeOnAxis(int axis) const override;
+
   private:
     friend class GameHost;
     friend class UpdateThread;
@@ -71,8 +73,6 @@ class Container : public Drawable {
     void loadTree(const DependencyContainer& deps) override;
     void updateTree() override;
     void drawTree(std::vector<DrawInfo>& total) override;
-
-    [[nodiscard]] float getDrawSizeOnAxis(int axis) const override;
 
     std::vector<std::unique_ptr<Drawable>> children_;
     bool hasPendingRemovals_ = false;

@@ -43,10 +43,8 @@ class SampleGame : public Container {
         Add<Sprite>([&](Sprite& s) {
             s.Anchor = Anchor::CenterRight;
             s.Origin = Anchor::CenterRight;
-
-            // todo make the size automatically what the texture is
-            // might need autosizeaxes stuff
-            s.Size = {200, 50};
+            s.XSizing = SizingMode::Auto;
+            s.YSizing = SizingMode::Auto;
             s.Tex = textures.Get("assets/textures/test.png");
         });
 

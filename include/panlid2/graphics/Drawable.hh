@@ -60,8 +60,9 @@ class Drawable {
     virtual void Update() {}
     // todo OnEvent (OnInput?)
     // todo LoadComplete
-
     [[nodiscard]] virtual std::optional<DrawInfo> CreateDrawInfo() const { return std::nullopt; }
+
+    [[nodiscard]] virtual float GetDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
   private:
     friend class Container;
@@ -69,8 +70,6 @@ class Drawable {
     virtual void loadTree(const DependencyContainer& deps);
     virtual void updateTree();
     virtual void drawTree(std::vector<DrawInfo>& total);
-
-    [[nodiscard]] virtual float getDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;

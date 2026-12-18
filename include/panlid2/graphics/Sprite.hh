@@ -13,6 +13,7 @@ class Sprite : public Drawable {
 
   protected:
     [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo() const override;
+    [[nodiscard]] float GetDrawSizeOnAxis(int axis) const override;
 };
 
 } // namespace panlid2

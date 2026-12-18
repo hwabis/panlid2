@@ -76,24 +76,7 @@ bool Drawable::Contains(glm::vec2 screenPos) const {
            local->y < drawSize.y;
 }
 
-float Drawable::getDrawSizeOnAxis(int axis) const {
-    SizingMode axisMode = axis == 0 ? XSizing : YSizing;
-    float axisAbsolute = axis == 0 ? Size.x : Size.y;
-
-    switch (axisMode) {
-    case SizingMode::Absolute:
-        return axisAbsolute;
-    case SizingMode::Relative:
-        return parent_ != nullptr
-                   ? axisAbsolute * static_cast<const Drawable*>(parent_)->getDrawSizeOnAxis(axis)
-                   : 0.0F;
-    case SizingMode::Auto:
-        throw std::runtime_error("Axis sizing cannot be Auto in a Drawable without children");
-    }
-    std::unreachable();
-}
-
-glm::vec2 Drawable::GetDrawSize() const { return {getDrawSizeOnAxis(0), getDrawSizeOnAxis(1)}; }
+glm::vec2 Drawable::GetDrawSize() const { return {GetDrawSizeOnAxis(0), GetDrawSizeOnAxis(1)}; }
 
 IFrameBasedClock* Drawable::GetClock() const {
     if (clock_ != nullptr) {
@@ -111,6 +94,23 @@ void Drawable::Destroy() {
     if (parent_ != nullptr) {
         parent_->Remove(*this);
     }
+}
+
+float Drawable::GetDrawSizeOnAxis(int axis) const {
+    SizingMode axisMode = axis == 0 ? XSizing : YSizing;
+    float axisAbsolute = axis == 0 ? Size.x : Size.y;
+
+    switch (axisMode) {
+    case SizingMode::Absolute:
+        return axisAbsolute;
+    case SizingMode::Relative:
+        return parent_ != nullptr
+                   ? axisAbsolute * static_cast<const Drawable*>(parent_)->GetDrawSizeOnAxis(axis)
+                   : 0.0F;
+    case SizingMode::Auto:
+        throw std::runtime_error("Axis sizing cannot be Auto in a Drawable without children");
+    }
+    std::unreachable();
 }
 
 void Drawable::loadTree(const DependencyContainer& deps) {
