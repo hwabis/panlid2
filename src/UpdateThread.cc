@@ -5,6 +5,9 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
+#include <atomic>
+#include <exception>
+#include <mutex>
 #include <stop_token>
 #include <thread>
 #include <vector>
@@ -24,6 +27,14 @@ void UpdateThread::Tick() {
 }
 
 const std::vector<DrawInfo>& UpdateThread::ReadFrame() {
+    {
+        std::scoped_lock lock{exceptionMutex_};
+
+        if (threadException_ != nullptr) {
+            std::rethrow_exception(threadException_);
+        }
+    }
+
     if (const auto* fresh = drawBuf_->Read(); fresh != nullptr) {
         prevFrame_ = fresh;
     }
@@ -67,8 +78,13 @@ void UpdateThread::tick() {
 
 void UpdateThread::startThread() {
     thread_ = std::jthread([this](const std::stop_token& st) {
-        while (!st.stop_requested()) {
-            tick();
+        try {
+            while (!st.stop_requested()) {
+                tick();
+            }
+        } catch (...) {
+            std::scoped_lock lock{exceptionMutex_};
+            threadException_ = std::current_exception();
         }
     });
 }

@@ -6,6 +6,8 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
+#include <exception>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -37,7 +39,10 @@ class UpdateThread {
     IFrameBasedClock* clock_;
     ThrottledFrameClock* throttled_;
 
-    std::jthread thread_;
+    std::mutex exceptionMutex_;
+    std::exception_ptr threadException_;
+
+    std::jthread thread_; // needs to stay the last declared member for raii
 };
 
 } // namespace panlid2
