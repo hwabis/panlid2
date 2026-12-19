@@ -5,6 +5,7 @@ add_test_executable(panlid2-tests panlid2
   graphics/DrawableTests.cc
   graphics/DrawTreeTests.cc
   graphics/SizingTests.cc
+  pipelines/PipelineStoreTests.cc
   textures/TextureStoreTests.cc
   timing/FramedClockTests.cc
   timing/ManualClockTests.cc
