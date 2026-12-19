@@ -22,6 +22,8 @@ struct VertexAttribute {
 };
 
 struct PipelineDescription {
+    // Pipelines with the same name are cached to the same key
+    std::string Name;
     std::span<const uint8_t> ShaderBytecode;
     std::string VertFuncName = "VertMain";
     std::string FragFuncName = "FragMain";

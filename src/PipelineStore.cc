@@ -1,4 +1,4 @@
-#include "panlid2/pipelines/PipelineStore.hh"
+#include "PipelineStore.hh"
 #include "SdlHandles.hh"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
@@ -80,10 +80,22 @@ PipelineStore::PipelineStore(SDL_GPUDevice* device, SDL_GPUTextureFormat default
 }
 
 PipelineKey PipelineStore::Register(const PipelineDescription& description) {
-    std::scoped_lock<std::mutex> lock{descriptionsMut_};
-    descriptions_.push_back(description);
+    std::scoped_lock lock{descriptionsMut_};
 
-    return {descriptions_.size() - 1};
+    if (!description.Name.empty()) {
+        if (const auto it = cachedKeys_.find(description.Name); it != cachedKeys_.end()) {
+            return it->second;
+        }
+    }
+
+    descriptions_.push_back(description);
+    const PipelineKey key{.Key = descriptions_.size() - 1};
+
+    if (!description.Name.empty()) {
+        cachedKeys_.emplace(description.Name, key);
+    }
+
+    return key;
 }
 
 void PipelineStore::BuildPendingPipelines() {
