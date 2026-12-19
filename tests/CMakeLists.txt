@@ -3,6 +3,7 @@ add_test_executable(panlid2-tests panlid2
   allocation/TripleBufferTests.cc
   graphics/ContainerTests.cc
   graphics/DrawableTests.cc
+  graphics/DrawTreeTests.cc
   graphics/SizingTests.cc
   textures/TextureStoreTests.cc
   timing/FramedClockTests.cc
