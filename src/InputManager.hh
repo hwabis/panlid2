@@ -2,6 +2,7 @@
 
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/input/InputEvents.hh"
 #include "panlid2/input/KeyboardKey.hh"
 #include "panlid2/input/MouseButton.hh"
 #include "panlid2/input/RawInputEvents.hh"
@@ -22,6 +23,7 @@ class InputManager : public Container {
 
   private:
     void collectHitChain(Drawable& node, glm::vec2 screenPos, std::vector<Drawable*>& out);
+    Drawable* dispatchKeyDown(Drawable& node, const KeyEvent& e);
 
     void handleMouseMove(const RawMouseMove& e);
     void handleMouseButton(const RawMouseButton& e);

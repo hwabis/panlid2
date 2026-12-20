@@ -54,6 +54,18 @@ void InputManager::collectHitChain(Drawable& node, glm::vec2 screenPos,
     }
 }
 
+Drawable* InputManager::dispatchKeyDown(Drawable& node, const KeyEvent& e) {
+    if (Container* container = node.asContainer(); container != nullptr) {
+        for (Drawable* child : container->GetChildren() | std::views::reverse) {
+            if (Drawable* handled = dispatchKeyDown(*child, e); handled != nullptr) {
+                return handled;
+            }
+        }
+    }
+
+    return node.OnKeyDown(e) ? &node : nullptr;
+}
+
 void InputManager::handleMouseMove(const RawMouseMove& e) {
     const glm::vec2 delta = mousePos_ ? (e.ScreenPos - *mousePos_) : glm::vec2{0.0F, 0.0F};
     mousePos_ = e.ScreenPos;
@@ -113,11 +125,10 @@ void InputManager::handleKey(const RawKey& e) {
             return;
         }
 
-        for (Drawable* d : hitChain_) {
-            if (d->OnKeyDown(event)) {
-                keyDownTargets_[e.Key] = d;
-                break;
-            }
+        Drawable* d = dispatchKeyDown(*this, event);
+
+        if (d != nullptr) {
+            keyDownTargets_[e.Key] = d;
         }
     } else {
         if (const auto it = keyDownTargets_.find(e.Key); it != keyDownTargets_.end()) {
