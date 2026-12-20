@@ -1,4 +1,6 @@
 #include "panlid2/graphics/DrawSizePreservingFillContainer.hh"
+#include "panlid2/graphics/Anchor.hh"
+#include "panlid2/graphics/SizingMode.hh"
 #include <algorithm>
 #include <stdexcept>
 
@@ -8,6 +10,12 @@ void DrawSizePreservingFillContainer::Update() {
     if (TargetDrawSize.x <= 0.0F || TargetDrawSize.y <= 0.0F) {
         throw std::runtime_error(
             "DrawSizePreservingFillContainer target draw size cannot be 0x0 or smaller");
+    }
+
+    if (Position != glm::vec2{0, 0} || Anchor != Anchor::TopLeft || Origin != Anchor::TopLeft ||
+        XSizing != SizingMode::Absolute || YSizing != SizingMode::Absolute) {
+        throw std::runtime_error(
+            "DrawSizePreservingFillContainer properties cannot be modified from their defaults");
     }
 
     if (GetParent() == nullptr) {

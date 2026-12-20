@@ -1,8 +1,10 @@
 #include "panlid2/graphics/DrawSizePreservingFillContainer.hh"
 #include "TestAccess.hh"
+#include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/GraphicsUtils.hh"
+#include "panlid2/graphics/SizingMode.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -127,4 +129,62 @@ TEST_CASE("A zero target size is an error", "[DrawSizePreserving]") {
     Scene s{{800, 600}, {0, 500}, DrawSizePreservationStrategy::Minimum};
 
     REQUIRE_THROWS_AS(s.Update(), std::runtime_error);
+}
+
+TEST_CASE("A non-default Position is an error", "[DrawSizePreserving][Contract]") {
+    Scene s{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    s.Dsp->Position = {10, 0};
+
+    REQUIRE_THROWS_AS(s.Update(), std::runtime_error);
+}
+
+TEST_CASE("A non-default Anchor is an error", "[DrawSizePreserving][Contract]") {
+    Scene s{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    s.Dsp->Anchor = Anchor::Center;
+
+    REQUIRE_THROWS_AS(s.Update(), std::runtime_error);
+}
+
+TEST_CASE("A non-default Origin is an error", "[DrawSizePreserving][Contract]") {
+    Scene s{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    s.Dsp->Origin = Anchor::Center;
+
+    REQUIRE_THROWS_AS(s.Update(), std::runtime_error);
+}
+
+TEST_CASE("Relative sizing on either axis is an error", "[DrawSizePreserving][Contract]") {
+    Scene sx{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    sx.Dsp->XSizing = SizingMode::Relative;
+    REQUIRE_THROWS_AS(sx.Update(), std::runtime_error);
+
+    Scene sy{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    sy.Dsp->YSizing = SizingMode::Relative;
+    REQUIRE_THROWS_AS(sy.Update(), std::runtime_error);
+}
+
+TEST_CASE("Auto sizing on either axis is an error", "[DrawSizePreserving][Contract]") {
+    Scene sx{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    sx.Dsp->XSizing = SizingMode::Auto;
+    REQUIRE_THROWS_AS(sx.Update(), std::runtime_error);
+
+    Scene sy{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    sy.Dsp->YSizing = SizingMode::Auto;
+    REQUIRE_THROWS_AS(sy.Update(), std::runtime_error);
+}
+
+TEST_CASE("The contract is checked even without a parent", "[DrawSizePreserving][Contract]") {
+    DrawSizePreservingFillContainer c;
+    c.Anchor = Anchor::Center;
+
+    REQUIRE_THROWS_AS(TestAccess::UpdateTree(c), std::runtime_error);
+}
+
+TEST_CASE("Position, Anchor and Origin at their defaults are accepted",
+          "[DrawSizePreserving][Contract]") {
+    Scene s{{800, 600}, {1280, 720}, DrawSizePreservationStrategy::Minimum};
+    s.Dsp->Position = {0, 0};
+    s.Dsp->Anchor = Anchor::TopLeft;
+    s.Dsp->Origin = Anchor::TopLeft;
+
+    REQUIRE_NOTHROW(s.Update());
 }
