@@ -4,6 +4,7 @@ add_test_executable(panlid2-tests panlid2
   graphics/ContainerTests.cc
   graphics/DrawableTests.cc
   graphics/DrawTreeTests.cc
+  graphics/DrawSizePreservingFillContainer.cc
   graphics/SizingTests.cc
   pipelines/PipelineStoreTests.cc
   textures/TextureStoreTests.cc

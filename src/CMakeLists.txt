@@ -1,6 +1,7 @@
 add_library(panlid2
   Container.cc
   Drawable.cc
+  DrawSizePreservingFillContainer.cc
   FramedClock.cc
   GameHost.cc
   PassthroughPipeline.cc
