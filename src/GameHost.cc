@@ -32,8 +32,6 @@ SDL_WindowFlags ToSdl(WindowMode mode) {
     switch (mode) {
     case WindowMode::Windowed:
         return SDL_WINDOW_RESIZABLE;
-    case WindowMode::Borderless:
-        return SDL_WINDOW_BORDERLESS;
     case WindowMode::Fullscreen:
         return SDL_WINDOW_FULLSCREEN;
     }
@@ -122,7 +120,6 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     SDL_WindowFlags windowMode = ToSdl(config_.WinMode);
 
     // todo create window only when everything else ready so we don't have black window on startup
-    // todo set correct size in borderless mode
     SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.WindowWidth,
                                             config_.WindowHeight, windowMode)};
     if (window == nullptr) {

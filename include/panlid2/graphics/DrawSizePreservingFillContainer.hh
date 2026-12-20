@@ -6,7 +6,12 @@
 
 namespace panlid2 {
 
-enum class DrawSizePreservationStrategy : uint8_t { Minimum, Maximum, Average, Separate };
+enum class DrawSizePreservationStrategy : uint8_t {
+    Minimum,
+    Maximum,
+    Average,
+    Separate,
+};
 
 class DrawSizePreservingFillContainer : public Container {
   public:

@@ -7,7 +7,6 @@ namespace panlid2 {
 
 enum class WindowMode : std::uint8_t {
     Windowed,
-    Borderless,
     Fullscreen,
 };
 

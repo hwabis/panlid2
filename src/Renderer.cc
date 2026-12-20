@@ -204,7 +204,9 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         const GpuPipeline* pipeline = pipelines_.Resolve(draw.PipeKey);
         if (pipeline == nullptr) {
             static std::once_flag logged;
-            std::call_once(logged, [&] { spdlog::error("Tried to get an unloaded pipeline"); });
+            std::call_once(logged, [&] {
+                spdlog::error("Tried to get an unloaded pipeline (key {})", draw.PipeKey.Key);
+            });
             pipeline = pipelines_.Resolve(PipelineKey{0});
         }
 
