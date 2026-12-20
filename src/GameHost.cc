@@ -98,6 +98,7 @@ GameHost::GameHost(GameHostConfig config, std::shared_ptr<IFrameBasedClock> cust
     }
 }
 
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void GameHost::Run(std::unique_ptr<Container> game) {
     SdlContext sdl{SDL_INIT_VIDEO};
     if (!sdl) {

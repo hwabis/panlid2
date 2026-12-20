@@ -127,4 +127,21 @@ void InputManager::handleKey(const RawKey& e) {
     }
 }
 
+void InputManager::onDescendantRemoved(Drawable& removed) {
+    const auto isRemoved = [&](const auto& entry) {
+        const Drawable* target = entry.second;
+
+        for (; target != nullptr; target = target->GetParent()) {
+            if (target == &removed) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    std::erase_if(mouseDownTargets_, isRemoved);
+    std::erase_if(keyDownTargets_, isRemoved);
+}
+
 } // namespace panlid2

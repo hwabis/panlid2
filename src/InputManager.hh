@@ -27,6 +27,8 @@ class InputManager : public Container {
     void handleMouseButton(const RawMouseButton& e);
     void handleKey(const RawKey& e);
 
+    void onDescendantRemoved(Drawable& removed) override;
+
     std::mutex mut_;
     std::vector<RawInputEvent> pending_;
     std::vector<RawInputEvent> draining_;

@@ -78,6 +78,7 @@ class Container : public Drawable {
                   glm::vec2 parentDrawSize) override;
 
     [[nodiscard]] Container* asContainer() override { return this; }
+    virtual void onDescendantRemoved(Drawable& /*removed*/) {}
 
     std::vector<std::unique_ptr<Drawable>> children_;
     bool hasPendingRemovals_ = false;

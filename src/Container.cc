@@ -98,6 +98,16 @@ void Container::updateTree() {
     }
 
     if (hasPendingRemovals_) {
+        for (const auto& child : children_) {
+            if (!child->isPendingRemoval_) {
+                continue;
+            }
+
+            for (Container* c = this; c != nullptr; c = c->parent_) {
+                c->onDescendantRemoved(*child);
+            }
+        }
+
         std::erase_if(children_, [](const auto& child) { return child->isPendingRemoval_; });
         hasPendingRemovals_ = false;
     }
