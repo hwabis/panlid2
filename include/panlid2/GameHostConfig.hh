@@ -24,8 +24,8 @@ enum class FrameLimit : std::uint8_t {
 
 struct GameHostConfig {
     std::string WindowTitle = "panlid2 game";
-    int WindowWidth = 800;
-    int WindowHeight = 600;
+    int WindowWidth = 1280;
+    int WindowHeight = 720;
     WindowMode WinMode = WindowMode::Windowed;
     ThreadingMode ThreadMode = ThreadingMode::MultiThreaded;
     FrameLimit Fps = FrameLimit::VSync;
