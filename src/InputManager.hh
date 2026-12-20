@@ -1,0 +1,40 @@
+#pragma once
+
+#include "panlid2/graphics/Container.hh"
+#include "panlid2/graphics/Drawable.hh"
+#include "panlid2/input/KeyboardKey.hh"
+#include "panlid2/input/MouseButton.hh"
+#include "panlid2/input/RawInputEvents.hh"
+#include <mutex>
+#include <optional>
+#include <unordered_map>
+#include <vector>
+
+namespace panlid2 {
+
+// todo add a ClickableContainer to test everything
+class InputManager : public Container {
+  public:
+    void EnqueueEvent(const RawInputEvent& e);
+
+  protected:
+    void Update() override;
+
+  private:
+    void collectHitChain(Drawable& node, glm::vec2 screenPos, std::vector<Drawable*>& out);
+
+    void handleMouseMove(const RawMouseMove& e);
+    void handleMouseButton(const RawMouseButton& e);
+    void handleKey(const RawKey& e);
+
+    std::mutex mut_;
+    std::vector<RawInputEvent> pending_;
+    std::vector<RawInputEvent> draining_;
+
+    std::vector<Drawable*> hitChain_;
+    std::optional<glm::vec2> mousePos_;
+    std::unordered_map<MouseButton, Drawable*> mouseDownTargets_;
+    std::unordered_map<KeyboardKey, Drawable*> keyDownTargets_;
+};
+
+} // namespace panlid2

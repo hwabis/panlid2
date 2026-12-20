@@ -4,6 +4,7 @@ add_library(panlid2
   DrawSizePreservingFillContainer.cc
   FramedClock.cc
   GameHost.cc
+  InputManager.cc
   PassthroughPipeline.cc
   PipelineStore.cc
   Renderer.cc

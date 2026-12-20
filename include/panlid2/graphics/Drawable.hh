@@ -5,6 +5,7 @@
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/input/InputEvents.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <glm/glm.hpp>
 #include <memory>
@@ -15,6 +16,7 @@
 namespace panlid2 {
 
 class Container;
+class InputManager;
 
 class Drawable {
   public:
@@ -38,6 +40,7 @@ class Drawable {
     [[nodiscard]] bool IsLoaded() const { return isLoaded_; }
     [[nodiscard]] Container* GetParent() { return parent_; }
     [[nodiscard]] const Container* GetParent() const { return parent_; }
+    void Destroy();
 
     [[nodiscard]] glm::vec2 ToScreenSpace(glm::vec2 localPos = {0.0F, 0.0F}) const;
     [[nodiscard]] std::optional<glm::vec2> ToLocalSpace(glm::vec2 screenPos) const;
@@ -52,7 +55,13 @@ class Drawable {
     // Sets clock for this and all descendents without their own override
     void SetClock(std::shared_ptr<IFrameBasedClock> clock) { clock_ = std::move(clock); }
 
-    void Destroy();
+    virtual bool OnMouseMove(const MouseMoveEvent& /*e*/) { return false; }
+    virtual bool OnHover(const HoverEvent& /*e*/) { return false; }
+    virtual void OnHoverLost() {}
+    virtual bool OnMouseDown(const MouseButtonEvent& /*e*/) { return false; }
+    virtual void OnMouseUp(const MouseButtonEvent& /*e*/) {}
+    virtual bool OnKeyDown(const KeyEvent& /*e*/) { return false; }
+    virtual void OnKeyUp(const KeyEvent& /*e*/) {}
 
   protected:
     virtual void Load(const DependencyContainer& /*deps*/) {}
@@ -68,6 +77,7 @@ class Drawable {
 
   private:
     friend class Container;
+    friend class InputManager;
 
     [[nodiscard]] glm::mat3 getLocalMatrix(glm::vec2 parentDrawSize, glm::vec2 drawSize) const;
 
@@ -75,6 +85,8 @@ class Drawable {
     virtual void updateTree();
     virtual void drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWorld,
                           glm::vec2 parentDrawSize);
+
+    [[nodiscard]] virtual Container* asContainer() { return nullptr; }
 
     // todo LoadComponentAsync.. might need this to be enum
     bool isLoaded_ = false;

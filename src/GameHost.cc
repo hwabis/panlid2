@@ -1,12 +1,15 @@
 #include "panlid2/GameHost.hh"
+#include "InputManager.hh"
 #include "Renderer.hh"
 #include "SdlHandles.hh"
+#include "SdlInputMap.hh"
 #include "UpdateThread.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/allocation/TripleBuffer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
@@ -15,6 +18,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <format>
@@ -77,23 +81,6 @@ double GetRenderRefreshRate(float displayRefreshRate, FrameLimit frameLimit) {
     std::unreachable();
 }
 
-void PollEvents(bool& running, bool& threadingModeChangeRequested,
-                bool& frameLimitChangeRequested) {
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-        // todo handle nothing here, pump all to update thread
-        if (event.type == SDL_EVENT_QUIT) {
-            running = false;
-        }
-        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F2) {
-            threadingModeChangeRequested = true;
-        }
-        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == SDLK_F3) {
-            frameLimitChangeRequested = true;
-        }
-    }
-}
-
 } // namespace
 
 GameHost::GameHost(GameHostConfig config) : GameHost(std::move(config), nullptr) {}
@@ -139,57 +126,61 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     DependencyContainer deps;
     deps.Cache<ITextureStore>(renderer.GetTextures());
 
+    auto inputRoot = std::make_unique<InputManager>();
+
     int w = 0;
     int h = 0;
     SDL_GetWindowSizeInPixels(window, &w, &h);
     // todo re-set size whenever window size changes
-    game->Size = {static_cast<float>(w), static_cast<float>(h)};
-    game->SetClock(updateClock_);
-    game->loadTree(deps);
+    inputRoot->Size = {static_cast<float>(w), static_cast<float>(h)};
+    inputRoot->SetClock(updateClock_);
+
+    game->XSizing = SizingMode::Relative;
+    game->YSizing = SizingMode::Relative;
+    game->Size = {1.0F, 1.0F};
+    inputRoot->Add(std::move(game));
+    inputRoot->loadTree(deps);
 
     updateClock_->ProcessFrame(); // prevent clock fps spike at start
     TripleBuffer<std::vector<DrawInfo>> drawBuf;
 
-    UpdateThread updateThread{config_.ThreadMode, drawBuf, *game, *updateClock_,
+    UpdateThread updateThread{config_.ThreadMode, drawBuf, *inputRoot, *updateClock_,
                               throttledUpdateClock_};
-
-    bool threadingModeChangeRequested = false;
-    bool frameLimitChangeRequested = false;
 
     bool running = true;
 
     while (running) {
         renderClock_->ProcessFrame();
 
-        PollEvents(running, threadingModeChangeRequested, frameLimitChangeRequested);
+        const float density = SDL_GetWindowPixelDensity(window);
+        glm::vec2 coordScale = density > 0.0F ? glm::vec2{density} : glm::vec2{1.0F};
 
-        if (threadingModeChangeRequested) {
-            updateThread.ToggleThreadingMode();
-            threadingModeChangeRequested = false;
-            spdlog::info("Threading mode cycled");
-        }
-
-        if (frameLimitChangeRequested) {
-            switch (activeFrameLimit) {
-            case FrameLimit::VSync:
-                activeFrameLimit = FrameLimit::Refresh2x;
-                break;
-            case FrameLimit::Refresh2x:
-                activeFrameLimit = FrameLimit::Refresh4x;
-                break;
-            case FrameLimit::Refresh4x:
-                activeFrameLimit = FrameLimit::VSync;
-                break;
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            // todo handle nothing here, pump all to update thread
+            if (event.type == SDL_EVENT_QUIT) {
+                running = false;
+                continue;
             }
-
-            activeFrameLimit = renderer.SetFrameLimit(activeFrameLimit);
-            setNewClockHz(monitorRefreshRate, activeFrameLimit);
-            frameLimitChangeRequested = false;
-            spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+                if (event.key.scancode == SDL_SCANCODE_F2) {
+                    updateThread.ToggleThreadingMode();
+                    spdlog::info("Threading mode cycled");
+                    continue;
+                }
+                if (event.key.scancode == SDL_SCANCODE_F3) {
+                    activeFrameLimit = renderer.SetFrameLimit(activeFrameLimit);
+                    setNewClockHz(monitorRefreshRate, activeFrameLimit);
+                    spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
+                    continue;
+                }
+            }
+            if (auto raw = ToRawInputEvent(event, coordScale)) {
+                inputRoot->EnqueueEvent(*raw);
+            }
         }
 
         updateThread.Tick();
-
         renderer.Render(updateThread.ReadFrame());
     }
 }

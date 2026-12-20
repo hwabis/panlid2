@@ -15,6 +15,8 @@
 
 namespace panlid2 {
 
+class InputManager;
+
 class Container : public Drawable {
   public:
     template <std::derived_from<Drawable> T, typename... Args> T& Add(Args&&... args) {
@@ -67,12 +69,15 @@ class Container : public Drawable {
   private:
     friend class GameHost;
     friend class UpdateThread;
+    friend class InputManager;
     friend struct TestAccess;
 
     void loadTree(const DependencyContainer& deps) override;
     void updateTree() override;
     void drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWorld,
                   glm::vec2 parentDrawSize) override;
+
+    [[nodiscard]] Container* asContainer() override { return this; }
 
     std::vector<std::unique_ptr<Drawable>> children_;
     bool hasPendingRemovals_ = false;
