@@ -100,7 +100,7 @@ TEST_CASE("The front-most drawable under the cursor gets the press", "[Input][Mo
 }
 
 TEST_CASE("A drawable that does not handle the press lets it fall through", "[Input][Mouse]") {
-    Scene s{/*frontHandles=*/false};
+    Scene s{false};
 
     Press(s.Input, {100, 100});
 
@@ -138,14 +138,13 @@ TEST_CASE("Key down, repeat and up all go to the same target", "[Input][Keyboard
     Scene s;
 
     KeyDown(s.Input);
-    KeyDown(s.Input, /*repeat=*/true);
+    KeyDown(s.Input, true);
     KeyUp(s.Input);
 
     REQUIRE(s.Calls == Log{"front:keydown", "front:keyrepeat", "front:keyup"});
 }
 
 TEST_CASE("A key reaches a handler even if the mouse has never moved", "[Input][Keyboard]") {
-    // Used to read a hit chain that only mouse events filled
     Scene s;
 
     KeyDown(s.Input);
@@ -154,7 +153,7 @@ TEST_CASE("A key reaches a handler even if the mouse has never moved", "[Input][
 }
 
 TEST_CASE("A key falls through drawables that do not handle it", "[Input][Keyboard]") {
-    Scene s{/*frontHandles=*/false};
+    Scene s{false};
 
     KeyDown(s.Input);
 
