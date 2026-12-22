@@ -10,6 +10,7 @@
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/input/RawInputEvents.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
@@ -21,6 +22,7 @@
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
+#include <exception>
 #include <format>
 #include <memory>
 #include <spdlog/spdlog.h>
@@ -81,6 +83,38 @@ double GetRenderRefreshRate(float displayRefreshRate, FrameLimit frameLimit) {
     std::unreachable();
 }
 
+struct ResizeWatchContext {
+    InputManager* InputRoot = nullptr;
+    UpdateThread* Thread = nullptr;
+    Renderer* Render = nullptr;
+    std::exception_ptr Error;
+};
+
+bool SDLCALL OnWindowEventWatch(void* userdata, SDL_Event* event) noexcept {
+    auto* ctx = static_cast<ResizeWatchContext*>(userdata);
+
+    if (ctx->Error) {
+        return true;
+    }
+
+    try {
+        if (event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) {
+            ctx->InputRoot->EnqueueEvent(RawWindowResize{
+                .NewDimension =
+                    {
+                        static_cast<float>(event->window.data1),
+                        static_cast<float>(event->window.data2),
+                    },
+            });
+        } else if (event->type == SDL_EVENT_WINDOW_EXPOSED) {
+            ctx->Thread->Tick();
+            ctx->Render->Render(ctx->Thread->ReadFrame());
+        }
+    } catch (...) {
+        ctx->Error = std::current_exception();
+    }
+    return true;
+}
 } // namespace
 
 GameHost::GameHost(GameHostConfig config) : GameHost(std::move(config), nullptr) {}
@@ -148,6 +182,18 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     UpdateThread updateThread{config_.ThreadMode, drawBuf, *inputRoot, *updateClock_,
                               throttledUpdateClock_};
 
+    ResizeWatchContext watchCtx{
+        .InputRoot = inputRoot.get(),
+        .Thread = &updateThread,
+        .Render = &renderer,
+    };
+    EventWatchGuard windowWatch{OnWindowEventWatch, &watchCtx};
+
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    inputRoot->EnqueueEvent(RawWindowResize{
+        .NewDimension = {w, h},
+    });
+
     bool running = true;
 
     while (running) {
@@ -179,6 +225,10 @@ void GameHost::Run(std::unique_ptr<Container> game) {
             if (auto raw = ToRawInputEvent(event, coordScale)) {
                 inputRoot->EnqueueEvent(*raw);
             }
+        }
+
+        if (watchCtx.Error) {
+            std::rethrow_exception(std::exchange(watchCtx.Error, nullptr));
         }
 
         updateThread.Tick();
