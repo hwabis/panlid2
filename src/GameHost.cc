@@ -83,6 +83,18 @@ double GetRenderRefreshRate(float displayRefreshRate, FrameLimit frameLimit) {
     std::unreachable();
 }
 
+FrameLimit NextFrameLimit(FrameLimit limit) {
+    switch (limit) {
+    case FrameLimit::VSync:
+        return FrameLimit::Refresh2x;
+    case FrameLimit::Refresh2x:
+        return FrameLimit::Refresh4x;
+    case FrameLimit::Refresh4x:
+        return FrameLimit::VSync;
+    }
+    std::unreachable();
+}
+
 struct ResizeWatchContext {
     InputManager* InputRoot = nullptr;
     UpdateThread* Thread = nullptr;
@@ -216,7 +228,7 @@ void GameHost::Run(std::unique_ptr<Container> game) {
                     continue;
                 }
                 if (event.key.scancode == SDL_SCANCODE_F3) {
-                    activeFrameLimit = renderer.SetFrameLimit(activeFrameLimit);
+                    activeFrameLimit = renderer.SetFrameLimit(NextFrameLimit(activeFrameLimit));
                     setNewClockHz(monitorRefreshRate, activeFrameLimit);
                     spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
                     continue;
