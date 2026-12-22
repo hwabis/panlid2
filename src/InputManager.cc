@@ -3,8 +3,10 @@
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/input/InputEvents.hh"
 #include "panlid2/input/RawInputEvents.hh"
+#include <algorithm>
 #include <mutex>
 #include <ranges>
+#include <span>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -16,6 +18,16 @@ namespace {
 template <class... Ts> struct Overloaded : Ts... {
     using Ts::operator()...;
 };
+
+bool IsInside(const Drawable* node, const Drawable& ancestor) {
+    for (; node != nullptr; node = node->GetParent()) {
+        if (node == &ancestor) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 } // namespace
 
@@ -70,19 +82,21 @@ void InputManager::handleMouseMove(const RawMouseMove& e) {
     const glm::vec2 delta = mousePos_ ? (e.ScreenPos - *mousePos_) : glm::vec2{0.0F, 0.0F};
     mousePos_ = e.ScreenPos;
 
-    hitChain_.clear();
-    collectHitChain(*this, *mousePos_, hitChain_);
+    cursorHitChain_.clear();
+    collectHitChain(*this, *mousePos_, cursorHitChain_);
 
     const MouseMoveEvent event{
         .ScreenPos = *mousePos_,
         .Delta = delta,
     };
 
-    for (Drawable* d : hitChain_) {
+    for (Drawable* d : cursorHitChain_) {
         if (d->OnMouseMove(event)) {
             break;
         }
     }
+
+    updateHover(cursorHitChain_);
 }
 
 void InputManager::handleMouseButton(const RawMouseButton& e) {
@@ -94,10 +108,10 @@ void InputManager::handleMouseButton(const RawMouseButton& e) {
     };
 
     if (e.Down) {
-        hitChain_.clear();
-        collectHitChain(*this, *mousePos_, hitChain_);
+        cursorHitChain_.clear();
+        collectHitChain(*this, *mousePos_, cursorHitChain_);
 
-        for (Drawable* d : hitChain_) {
+        for (Drawable* d : cursorHitChain_) {
             if (d->OnMouseDown(event)) {
                 mouseDownTargets_[e.Button] = d;
                 break;
@@ -138,21 +152,54 @@ void InputManager::handleKey(const RawKey& e) {
     }
 }
 
-void InputManager::onDescendantRemoved(Drawable& removed) {
-    const auto isRemoved = [&](const auto& entry) {
-        const Drawable* target = entry.second;
+void InputManager::updateHover(std::span<Drawable*> cursorHitChain) {
+    Drawable* lastHandler = hoverHandler_;
+    hoverHandler_ = nullptr;
 
-        for (; target != nullptr; target = target->GetParent()) {
-            if (target == &removed) {
-                return true;
+    std::swap(hoverLost_, hovered_);
+    hovered_.clear();
+
+    const HoverEvent event{
+        .ScreenPos = *mousePos_,
+    };
+
+    for (Drawable* d : cursorHitChain) {
+        hovered_.push_back(d);
+        std::erase(hoverLost_, d);
+
+        if (d->isHovered_) {
+            if (d == lastHandler) {
+                hoverHandler_ = d;
+                break;
             }
+            continue;
         }
 
-        return false;
-    };
+        d->isHovered_ = true;
+
+        if (d->OnHover(event)) {
+            hoverHandler_ = d;
+            break;
+        }
+    }
+
+    for (Drawable* d : hoverLost_) {
+        d->isHovered_ = false;
+        d->OnHoverLost();
+    }
+}
+
+void InputManager::onDescendantRemoved(Drawable& removed) {
+    const auto isRemoved = [&](const auto& entry) { return IsInside(entry.second, removed); };
+    const auto isRemovedVec = [&](const auto& entry) { return IsInside(entry, removed); };
 
     std::erase_if(mouseDownTargets_, isRemoved);
     std::erase_if(keyDownTargets_, isRemoved);
+    std::erase_if(hovered_, isRemovedVec);
+
+    if (IsInside(hoverHandler_, removed)) {
+        hoverHandler_ = nullptr;
+    }
 }
 
 } // namespace panlid2

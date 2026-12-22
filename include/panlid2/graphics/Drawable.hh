@@ -49,6 +49,7 @@ class Drawable {
     [[nodiscard]] glm::mat3 GetLocalMatrix() const;
     [[nodiscard]] glm::mat3 GetWorldMatrix() const;
 
+    [[nodiscard]] bool IsHovered() const { return isHovered_; }
     [[nodiscard]] virtual bool Contains(glm::vec2 screenPos) const;
 
     [[nodiscard]] IFrameBasedClock* GetClock() const;
@@ -92,6 +93,7 @@ class Drawable {
     bool isLoaded_ = false;
     bool isPendingRemoval_ = false;
     Container* parent_ = nullptr;
+    bool isHovered_ = false;
 
     std::shared_ptr<IFrameBasedClock> clock_;
 };

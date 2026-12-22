@@ -8,6 +8,7 @@
 #include "panlid2/input/RawInputEvents.hh"
 #include <mutex>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -28,6 +29,7 @@ class InputManager : public Container {
     void handleMouseMove(const RawMouseMove& e);
     void handleMouseButton(const RawMouseButton& e);
     void handleKey(const RawKey& e);
+    void updateHover(std::span<Drawable*> cursorHitChain);
 
     void onDescendantRemoved(Drawable& removed) override;
 
@@ -35,10 +37,13 @@ class InputManager : public Container {
     std::vector<RawInputEvent> pending_;
     std::vector<RawInputEvent> draining_;
 
-    std::vector<Drawable*> hitChain_;
+    std::vector<Drawable*> cursorHitChain_;
     std::optional<glm::vec2> mousePos_;
     std::unordered_map<MouseButton, Drawable*> mouseDownTargets_;
     std::unordered_map<KeyboardKey, Drawable*> keyDownTargets_;
+    std::vector<Drawable*> hovered_;
+    std::vector<Drawable*> hoverLost_;
+    Drawable* hoverHandler_ = nullptr;
 };
 
 } // namespace panlid2
