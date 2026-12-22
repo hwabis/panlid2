@@ -5,6 +5,7 @@
 #include "panlid2/input/RawInputEvents.hh"
 #include <algorithm>
 #include <mutex>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <utility>
@@ -44,11 +45,10 @@ void InputManager::Update() {
     }
 
     for (const auto& raw : draining_) {
-        std::visit(Overloaded{
-                       [this](const RawMouseMove& e) { handleMouseMove(e); },
-                       [this](const RawMouseButton& e) { handleMouseButton(e); },
-                       [this](const RawKey& e) { handleKey(e); },
-                   },
+        std::visit(Overloaded{[this](const RawMouseMove& e) { handleMouseMove(e); },
+                              [this](const RawMouseButton& e) { handleMouseButton(e); },
+                              [this](const RawKey& e) { handleKey(e); },
+                              [this](const RawMouseLeave& e) { handleMouseLeave(e); }},
                    raw);
     }
 }
@@ -168,27 +168,29 @@ void InputManager::updateHover(std::span<Drawable*> cursorHitChain) {
     std::swap(hoverLost_, hovered_);
     hovered_.clear();
 
-    const HoverEvent event{
-        .ScreenPos = *mousePos_,
-    };
+    if (mousePos_.has_value()) {
+        const HoverEvent event{
+            .ScreenPos = *mousePos_,
+        };
 
-    for (Drawable* d : cursorHitChain) {
-        hovered_.push_back(d);
-        std::erase(hoverLost_, d);
+        for (Drawable* d : cursorHitChain) {
+            hovered_.push_back(d);
+            std::erase(hoverLost_, d);
 
-        if (d->isHovered_) {
-            if (d == lastHandler) {
+            if (d->isHovered_) {
+                if (d == lastHandler) {
+                    hoverHandler_ = d;
+                    break;
+                }
+                continue;
+            }
+
+            d->isHovered_ = true;
+
+            if (d->OnHover(event)) {
                 hoverHandler_ = d;
                 break;
             }
-            continue;
-        }
-
-        d->isHovered_ = true;
-
-        if (d->OnHover(event)) {
-            hoverHandler_ = d;
-            break;
         }
     }
 
@@ -196,6 +198,12 @@ void InputManager::updateHover(std::span<Drawable*> cursorHitChain) {
         d->isHovered_ = false;
         d->OnHoverLost();
     }
+}
+
+void InputManager::handleMouseLeave(const RawMouseLeave& /*e*/) {
+    mousePos_ = std::nullopt;
+    cursorHitChain_.clear();
+    updateHover(cursorHitChain_);
 }
 
 void InputManager::onDescendantRemoved(Drawable& removed) {

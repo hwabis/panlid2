@@ -153,3 +153,13 @@ TEST_CASE("Removing the pressed drawable before the release gives no click", "[I
 
     REQUIRE(s.Calls == Log{"front:down"});
 }
+
+TEST_CASE("A press survives the cursor leaving the window", "[Input][Click]") {
+    Scene s;
+
+    Press(s.Input, {100, 100});
+    Feed(s.Input, RawMouseLeave{});
+    Release(s.Input, {100, 100});
+
+    REQUIRE(s.Calls == Log{"front:down", "front:up", "front:click"});
+}

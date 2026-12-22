@@ -44,6 +44,11 @@ void MoveTo(InputManager& im, glm::vec2 pos) {
     TestAccess::UpdateTree(im);
 }
 
+void Leave(InputManager& im) {
+    im.EnqueueEvent(RawMouseLeave{});
+    TestAccess::UpdateTree(im);
+}
+
 // 800x600 root with "back" (0,0 200x200) and a smaller "front" (50,50 100x100) on top
 struct Scene {
     Log Calls;
@@ -169,4 +174,32 @@ TEST_CASE("Removing an ancestor of the hovered drawable does not crash later mov
     MoveTo(input, {700, 500});
 
     REQUIRE(calls == Log{"child:hover"});
+}
+
+TEST_CASE("Hover is lost when the mouse leaves the window", "[Input][Hover]") {
+    Scene s;
+
+    MoveTo(s.Input, {100, 100});
+    Leave(s.Input);
+
+    REQUIRE(s.Calls == Log{"front:hover", "front:lost"});
+    REQUIRE_FALSE(s.Front->IsHovered());
+}
+
+TEST_CASE("Hover is gained again when the mouse comes back", "[Input][Hover]") {
+    Scene s;
+
+    MoveTo(s.Input, {100, 100});
+    Leave(s.Input);
+    MoveTo(s.Input, {100, 100});
+
+    REQUIRE(s.Calls == Log{"front:hover", "front:lost", "front:hover"});
+}
+
+TEST_CASE("Leaving before the mouse ever moved does nothing", "[Input][Hover]") {
+    Scene s;
+
+    Leave(s.Input);
+
+    REQUIRE(s.Calls.empty());
 }

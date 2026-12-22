@@ -30,6 +30,7 @@ class InputManager : public Container {
     void handleMouseButton(const RawMouseButton& e);
     void handleKey(const RawKey& e);
     void updateHover(std::span<Drawable*> cursorHitChain);
+    void handleMouseLeave(const RawMouseLeave& e);
 
     void onDescendantRemoved(Drawable& removed) override;
 

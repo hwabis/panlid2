@@ -23,6 +23,8 @@ struct RawKey {
     bool Repeat = false;
 };
 
-using RawInputEvent = std::variant<RawMouseMove, RawMouseButton, RawKey>;
+struct RawMouseLeave {};
+
+using RawInputEvent = std::variant<RawMouseMove, RawMouseButton, RawKey, RawMouseLeave>;
 
 } // namespace panlid2

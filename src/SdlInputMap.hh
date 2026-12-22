@@ -270,6 +270,9 @@ ToRawInputEvent(const SDL_Event& event, glm::vec2 coordScale = {1.0F, 1.0F}) noe
         };
     }
 
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        return RawMouseLeave{};
+
     default:
         return std::nullopt;
     }
