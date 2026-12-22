@@ -61,6 +61,7 @@ class Drawable {
     virtual void OnHoverLost() {}
     virtual bool OnMouseDown(const MouseButtonEvent& /*e*/) { return false; }
     virtual void OnMouseUp(const MouseButtonEvent& /*e*/) {}
+    virtual bool OnClick(const ClickEvent& /*e*/) { return false; }
     virtual bool OnKeyDown(const KeyEvent& /*e*/) { return false; }
     virtual void OnKeyUp(const KeyEvent& /*e*/) {}
 

@@ -119,8 +119,17 @@ void InputManager::handleMouseButton(const RawMouseButton& e) {
         }
     } else {
         if (const auto it = mouseDownTargets_.find(e.Button); it != mouseDownTargets_.end()) {
-            it->second->OnMouseUp(event);
+            Drawable* target = it->second;
             mouseDownTargets_.erase(it);
+
+            target->OnMouseUp(event);
+
+            if (target->Contains(*mousePos_)) {
+                target->OnClick(ClickEvent{
+                    .ScreenPos = *mousePos_,
+                    .Button = e.Button,
+                });
+            }
         }
     }
 }

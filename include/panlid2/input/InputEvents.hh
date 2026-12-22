@@ -20,6 +20,11 @@ struct MouseButtonEvent {
     MouseButton Button = MouseButton::Left;
 };
 
+struct ClickEvent {
+    glm::vec2 ScreenPos{};
+    MouseButton Button = MouseButton::Left;
+};
+
 struct KeyEvent {
     KeyboardKey Key{};
     bool Repeat = false;
