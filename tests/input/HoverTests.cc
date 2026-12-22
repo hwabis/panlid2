@@ -45,7 +45,6 @@ void MoveTo(InputManager& im, glm::vec2 pos) {
 }
 
 // 800x600 root with "back" (0,0 200x200) and a smaller "front" (50,50 100x100) on top
-// todo merge with the onein InputManagerTests?
 struct Scene {
     Log Calls;
     InputManager Input;

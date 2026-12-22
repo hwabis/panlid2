@@ -8,7 +8,7 @@ add_test_executable(panlid2-tests panlid2
   graphics/SizingTests.cc
   input/ClickTests.cc
   input/HoverTests.cc
-  input/InputManagerTests.cc
+  input/MouseAndKeyTests.cc
   pipelines/PipelineStoreTests.cc
   textures/TextureStoreTests.cc
   timing/FramedClockTests.cc
