@@ -48,7 +48,8 @@ void InputManager::Update() {
         std::visit(Overloaded{[this](const RawMouseMove& e) { handleMouseMove(e); },
                               [this](const RawMouseButton& e) { handleMouseButton(e); },
                               [this](const RawKey& e) { handleKey(e); },
-                              [this](const RawMouseLeave& e) { handleMouseLeave(e); }},
+                              [this](const RawMouseLeave& e) { handleMouseLeave(e); },
+                              [this](const RawWindowResize& e) { handleWindowResize(e); }},
                    raw);
     }
 }
@@ -205,6 +206,8 @@ void InputManager::handleMouseLeave(const RawMouseLeave& /*e*/) {
     cursorHitChain_.clear();
     updateHover(cursorHitChain_);
 }
+
+void InputManager::handleWindowResize(const RawWindowResize& e) { Size = e.NewDimension; }
 
 void InputManager::onDescendantRemoved(Drawable& removed) {
     const auto isRemoved = [&](const auto& entry) { return IsInside(entry.second, removed); };

@@ -25,6 +25,11 @@ struct RawKey {
 
 struct RawMouseLeave {};
 
-using RawInputEvent = std::variant<RawMouseMove, RawMouseButton, RawKey, RawMouseLeave>;
+struct RawWindowResize {
+    glm::vec2 NewDimension{};
+};
+
+using RawInputEvent =
+    std::variant<RawMouseMove, RawMouseButton, RawKey, RawMouseLeave, RawWindowResize>;
 
 } // namespace panlid2

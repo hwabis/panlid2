@@ -132,8 +132,8 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     int w = 0;
     int h = 0;
     SDL_GetWindowSizeInPixels(window, &w, &h);
-    // todo re-set size whenever window size changes
     inputRoot->Size = {static_cast<float>(w), static_cast<float>(h)};
+
     inputRoot->SetClock(updateClock_);
 
     game->XSizing = SizingMode::Relative;

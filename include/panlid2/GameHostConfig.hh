@@ -23,6 +23,7 @@ enum class FrameLimit : std::uint8_t {
 
 struct GameHostConfig {
     std::string WindowTitle = "panlid2 game";
+    // todo glm vec2 for consistency
     int WindowWidth = 1280;
     int WindowHeight = 720;
     WindowMode WinMode = WindowMode::Windowed;
