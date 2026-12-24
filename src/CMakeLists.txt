@@ -9,6 +9,7 @@ add_library(panlid2
   PipelineStore.cc
   Renderer.cc
   Sprite.cc
+  StbImpl.cc
   StopwatchClock.cc
   TextureStore.cc
   ThrottledFrameClock.cc
@@ -21,7 +22,9 @@ set_target_defaults(panlid2)
 
 target_include_directories(panlid2
   PUBLIC ${PROJECT_SOURCE_DIR}/include
-  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+  PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${Stb_INCLUDE_DIR}
 )
 
 target_link_libraries(panlid2
