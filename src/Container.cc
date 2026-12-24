@@ -118,9 +118,7 @@ void Container::drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWo
     const glm::vec2 drawSize = GetDrawSize();
     const glm::mat3 world = parentWorld * getLocalMatrix(parentDrawSize, drawSize);
 
-    if (auto info = CreateDrawInfo(world, drawSize)) {
-        total.push_back(*info);
-    }
+    AddDrawInfo(total, world, drawSize);
 
     for (auto& child : children_) {
         if (!child->isPendingRemoval_) {

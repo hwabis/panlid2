@@ -69,10 +69,8 @@ class Drawable {
     virtual void Load(const DependencyContainer& /*deps*/) {}
     // todo LoadComplete
     virtual void Update() {}
-    [[nodiscard]] virtual std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& /*world*/,
-                                                                 glm::vec2 /*drawSize*/) const {
-        return std::nullopt;
-    }
+    virtual void AddDrawInfo(std::vector<DrawInfo>& /*total*/, const glm::mat3& /*world*/,
+                             glm::vec2 /*drawSize*/) const {}
 
     [[nodiscard]] virtual float GetDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 

@@ -3,15 +3,15 @@
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/GraphicsUtils.hh"
 #include "panlid2/graphics/SizingMode.hh"
-#include <optional>
+#include <vector>
 
 namespace panlid2 {
 
-[[nodiscard]] std::optional<DrawInfo> Sprite::CreateDrawInfo(const glm::mat3& world,
-                                                             glm::vec2 drawSize) const {
+void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
+                         glm::vec2 drawSize) const {
     const auto& r = Tex.UvRect;
 
-    return DrawInfo{
+    total.push_back({
         .Quad = ComputeScreenSpaceDrawQuad(world, drawSize),
         .Uv =
             {
@@ -22,7 +22,7 @@ namespace panlid2 {
             },
         .Color = Color,
         .TexKey = Tex.Key,
-    };
+    });
 }
 
 float Sprite::GetDrawSizeOnAxis(int axis) const {

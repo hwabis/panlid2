@@ -11,7 +11,6 @@
 #include <functional>
 #include <glm/vec2.hpp>
 #include <memory>
-#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -60,12 +59,12 @@ class Recorder : public Container {
 
 class DrawnDrawable : public Drawable {
   protected:
-    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& world,
-                                                         glm::vec2 drawSize) const override {
-        return DrawInfo{
+    void AddDrawInfo(std::vector<DrawInfo>& info, const glm::mat3& world,
+                     glm::vec2 drawSize) const override {
+        info.push_back({
             .Quad = ComputeScreenSpaceDrawQuad(world, drawSize),
             .Color = Color,
-        };
+        });
     }
 };
 

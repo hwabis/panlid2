@@ -117,9 +117,7 @@ void Drawable::drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWor
     const glm::vec2 drawSize = GetDrawSize();
     const glm::mat3 world = parentWorld * getLocalMatrix(parentDrawSize, drawSize);
 
-    if (auto info = CreateDrawInfo(world, drawSize)) {
-        total.push_back(*info);
-    }
+    AddDrawInfo(total, world, drawSize);
 }
 
 } // namespace panlid2

@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <glm/mat3x3.hpp>
 #include <glm/vec2.hpp>
-#include <optional>
 #include <vector>
 
 using namespace panlid2;
@@ -25,17 +24,23 @@ constexpr double kEps = 1e-3;
 
 class DrawnDrawable : public Drawable {
   protected:
-    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& world,
-                                                         glm::vec2 drawSize) const override {
-        return DrawInfo{.Quad = ComputeScreenSpaceDrawQuad(world, drawSize), .Color = Color};
+    void AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
+                     glm::vec2 drawSize) const override {
+        total.push_back({
+            .Quad = ComputeScreenSpaceDrawQuad(world, drawSize),
+            .Color = Color,
+        });
     }
 };
 
 class DrawnContainer : public Container {
   protected:
-    [[nodiscard]] std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& world,
-                                                         glm::vec2 drawSize) const override {
-        return DrawInfo{.Quad = ComputeScreenSpaceDrawQuad(world, drawSize), .Color = Color};
+    void AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
+                     glm::vec2 drawSize) const override {
+        total.push_back({
+            .Quad = ComputeScreenSpaceDrawQuad(world, drawSize),
+            .Color = Color,
+        });
     }
 };
 
@@ -49,6 +54,19 @@ void RequireSameQuad(const DrawInfo& info, const std::array<glm::vec2, 4>& expec
         REQUIRE_THAT(info.Quad[i].y, WithinAbs(expected[i].y, kEps));
     }
 }
+
+class TripleDrawable : public Drawable {
+  protected:
+    void AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
+                     glm::vec2 drawSize) const override {
+        for (int i = 0; i < 3; ++i) {
+            total.push_back({
+                .Quad = ComputeScreenSpaceDrawQuad(world, drawSize),
+                .Color = {static_cast<float>(i), 0.0F, 0.0F, 1.0F},
+            });
+        }
+    }
+};
 
 } // namespace
 
@@ -101,4 +119,21 @@ TEST_CASE("The top-down draw pass gives the same quads as each node's own world 
     RequireSameQuad(info[3], RecursiveQuad(c));
     RequireSameQuad(info[4], RecursiveQuad(d));
     RequireSameQuad(info[5], RecursiveQuad(e));
+}
+
+TEST_CASE(
+    "A drawable can append several DrawInfos, in order, between its parent and later siblings",
+    "[DrawTree]") {
+    DrawnContainer root;
+    root.Size = {100, 100};
+    root.Add<TripleDrawable>().Size = {10, 10};
+    root.Add<DrawnDrawable>().Size = {10, 10};
+
+    std::vector<DrawInfo> info;
+    TestAccess::DrawTree(root, info);
+
+    REQUIRE(info.size() == 5);
+    CHECK(info[1].Color.x == 0.0F);
+    CHECK(info[2].Color.x == 1.0F);
+    CHECK(info[3].Color.x == 2.0F);
 }
