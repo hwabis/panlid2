@@ -1,7 +1,10 @@
 #include "TextureStore.hh"
 #include "panlid2/textures/Texture.hh"
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <glm/glm.hpp>
+#include <vector>
 
 using namespace panlid2;
 
@@ -38,4 +41,45 @@ TEST_CASE("TextureStore::Get caches by path", "[TextureStore]") {
     CHECK(a.Key.Key == b.Key.Key);
     CHECK(missing1.Key.Key == missing2.Key.Key);
     CHECK(a.Key.Key != missing1.Key.Key);
+}
+
+TEST_CASE("TextureStore creates a texture from RGBA pixels", "[TextureStore]") {
+    TextureStore store{nullptr};
+    const std::vector<std::uint8_t> pixels(size_t{4} * 2 * 4, 255); // 4x2 RGBA
+
+    const Texture tex = store.Create(pixels, {4, 2});
+
+    CHECK(tex.PixelSize == glm::ivec2{4, 2});
+    CHECK(tex.UvRect == glm::vec4{0.0F, 0.0F, 1.0F, 1.0F});
+    CHECK(tex.Key.Key > 1);
+}
+
+TEST_CASE("Creating from pixels is not cached: each call is a new texture", "[TextureStore]") {
+    TextureStore store{nullptr};
+    const std::vector<uint8_t> pixels(size_t{2} * 2 * 4, 255); // 2x2 RGBA
+
+    const Texture a = store.Create(pixels, {2, 2});
+    const Texture b = store.Create(pixels, {2, 2});
+
+    CHECK(a.Key.Key != b.Key.Key);
+}
+
+TEST_CASE("Creating from pixels with the wrong byte count gives the magenta placeholder",
+          "[TextureStore]") {
+    TextureStore store{nullptr};
+    const std::vector<uint8_t> pixels(10, 0);
+
+    const Texture tex = store.Create(pixels, {4, 2});
+
+    CHECK(tex.Key.Key == 1);
+    CHECK(tex.PixelSize == glm::ivec2{1, 1});
+}
+
+TEST_CASE("Creating from pixels with a non-positive size gives the magenta placeholder",
+          "[TextureStore]") {
+    TextureStore store{nullptr};
+    const std::vector<uint8_t> none;
+
+    CHECK(store.Create(none, {0, 4}).Key.Key == 1);
+    CHECK(store.Create(none, {4, -1}).Key.Key == 1);
 }

@@ -67,9 +67,8 @@ class Drawable {
 
   protected:
     virtual void Load(const DependencyContainer& /*deps*/) {}
-    virtual void Update() {}
-    // todo OnEvent (OnInput?)
     // todo LoadComplete
+    virtual void Update() {}
     [[nodiscard]] virtual std::optional<DrawInfo> CreateDrawInfo(const glm::mat3& /*world*/,
                                                                  glm::vec2 /*drawSize*/) const {
         return std::nullopt;

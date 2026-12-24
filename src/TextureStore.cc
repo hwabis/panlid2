@@ -15,6 +15,7 @@
 #include <format>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <spdlog/spdlog.h>
 #include <stdexcept>
 #include <string>
@@ -76,6 +77,36 @@ Texture TextureStore::Get(std::string path) {
     std::scoped_lock lock{cacheMut_};
     auto [it, _] = cachedPaths_.try_emplace(std::move(path), ret);
     return it->second;
+}
+
+Texture TextureStore::Create(std::span<const uint8_t> rgbaPixels, glm::ivec2 size) {
+    if (size.x <= 0 || size.y <= 0) {
+        spdlog::error("Cannot create texture with size {}x{}", size.x, size.y);
+        return defaultMagenta_;
+    }
+
+    const size_t rowBytes = static_cast<size_t>(size.x) * 4;
+    const size_t expectedBytes = rowBytes * static_cast<size_t>(size.y);
+    if (rgbaPixels.size() != expectedBytes) {
+        spdlog::error("TextureStore::Create expected {} bytes, got {}", expectedBytes,
+                      rgbaPixels.size());
+        return defaultMagenta_;
+    }
+
+    SdlSurfaceHandle surface{SDL_CreateSurface(size.x, size.y, SDL_PIXELFORMAT_RGBA32)};
+    if (surface == nullptr) {
+        spdlog::error("Failed to create RGBA surface: {}", SDL_GetError());
+        return defaultMagenta_;
+    }
+
+    auto* dstBytes = static_cast<uint8_t*>(surface->pixels);
+    const uint8_t* srcBytes = rgbaPixels.data();
+    for (int y = 0; y < size.y; ++y) {
+        std::memcpy(dstBytes + (static_cast<size_t>(y) * surface->pitch),
+                    srcBytes + (static_cast<size_t>(y) * rowBytes), rowBytes);
+    }
+
+    return enqueueSurface(std::move(surface));
 }
 
 void TextureStore::UploadPendingTextures() {

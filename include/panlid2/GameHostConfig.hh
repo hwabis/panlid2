@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <glm/vec2.hpp>
 #include <string>
 
 namespace panlid2 {
@@ -23,9 +24,7 @@ enum class FrameLimit : std::uint8_t {
 
 struct GameHostConfig {
     std::string WindowTitle = "panlid2 game";
-    // todo glm vec2 for consistency
-    int WindowWidth = 1280;
-    int WindowHeight = 720;
+    glm::ivec2 Dimensions{1280, 720};
     WindowMode WinMode = WindowMode::Windowed;
     ThreadingMode ThreadMode = ThreadingMode::MultiThreaded;
     FrameLimit Fps = FrameLimit::VSync;

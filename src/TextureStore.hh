@@ -6,7 +6,9 @@
 #include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_gpu.h>
 #include <cstddef>
+#include <cstdint>
 #include <mutex>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -22,6 +24,8 @@ class TextureStore : public ITextureStore {
     explicit TextureStore(SDL_GPUDevice* device);
 
     Texture Get(std::string path) override;
+    Texture Create(std::span<const uint8_t> rgbaPixels, glm::ivec2 size) override;
+
     void UploadPendingTextures();
     // Key 0 provides a 1x1 white texture
     // Key 1 provides a 1x1 magenta texture
