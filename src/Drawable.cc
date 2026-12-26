@@ -40,7 +40,7 @@ bool Drawable::Contains(glm::vec2 screenPos) const {
            local->y < drawSize.y;
 }
 
-glm::vec2 Drawable::GetDrawSize() const { return {GetDrawSizeOnAxis(0), GetDrawSizeOnAxis(1)}; }
+glm::vec2 Drawable::GetDrawSize() const { return {getDrawSizeOnAxis(0), getDrawSizeOnAxis(1)}; }
 
 glm::mat3 Drawable::GetLocalMatrix() const {
     glm::vec2 parentDrawSize = parent_ != nullptr ? parent_->GetDrawSize() : glm::vec2{0.0F};
@@ -69,21 +69,8 @@ void Drawable::Destroy() {
     }
 }
 
-float Drawable::GetDrawSizeOnAxis(int axis) const {
-    SizingMode axisMode = axis == 0 ? XSizing : YSizing;
-    float axisAbsolute = axis == 0 ? Size.x : Size.y;
-
-    switch (axisMode) {
-    case SizingMode::Absolute:
-        return axisAbsolute;
-    case SizingMode::Relative:
-        return parent_ != nullptr
-                   ? axisAbsolute * static_cast<const Drawable*>(parent_)->GetDrawSizeOnAxis(axis)
-                   : 0.0F;
-    case SizingMode::Auto:
-        throw std::runtime_error("Axis sizing cannot be Auto in a Drawable without children");
-    }
-    std::unreachable();
+float Drawable::GetAutoSizeOnAxis(int /*axis*/) const {
+    throw std::runtime_error("Axis sizing cannot be Auto in a Drawable without children");
 }
 
 glm::mat3 Drawable::getLocalMatrix(glm::vec2 parentDrawSize, glm::vec2 drawSize) const {
@@ -101,6 +88,23 @@ glm::mat3 Drawable::getLocalMatrix(glm::vec2 parentDrawSize, glm::vec2 drawSize)
     mat = glm::translate(mat, -drawSize * GetAnchorFactor(Origin));
 
     return mat;
+}
+
+float Drawable::getDrawSizeOnAxis(int axis) const {
+    SizingMode axisMode = axis == 0 ? XSizing : YSizing;
+    float axisAbsolute = axis == 0 ? Size.x : Size.y;
+
+    switch (axisMode) {
+    case SizingMode::Absolute:
+        return axisAbsolute;
+    case SizingMode::Relative:
+        return parent_ != nullptr
+                   ? axisAbsolute * static_cast<const Drawable*>(parent_)->getDrawSizeOnAxis(axis)
+                   : 0.0F;
+    case SizingMode::Auto:
+        return GetAutoSizeOnAxis(axis);
+    }
+    std::unreachable();
 }
 
 void Drawable::loadTree(const DependencyContainer& deps) {

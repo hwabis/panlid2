@@ -31,13 +31,7 @@ void Container::Clear() {
     }
 }
 
-float Container::GetDrawSizeOnAxis(int axis) const {
-    const SizingMode axisMode = axis == 0 ? XSizing : YSizing;
-
-    if (axisMode != SizingMode::Auto) {
-        return Drawable::GetDrawSizeOnAxis(axis);
-    }
-
+float Container::GetAutoSizeOnAxis(int axis) const {
     float maxExtent = 0.0F;
 
     for (const auto& child : children_) {
@@ -57,7 +51,7 @@ float Container::GetDrawSizeOnAxis(int axis) const {
                                      "child on the same axis");
         }
 
-        const float scaledSize = child->GetDrawSizeOnAxis(axis) * child->Scale[axis];
+        const float scaledSize = child->getDrawSizeOnAxis(axis) * child->Scale[axis];
         const float start =
             child->Position[axis] - GetAnchorFactor(child->Origin)[axis] * scaledSize;
 

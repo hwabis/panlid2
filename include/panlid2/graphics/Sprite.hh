@@ -14,7 +14,7 @@ class Sprite : public Drawable {
   protected:
     void AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
                      glm::vec2 drawSize) const override;
-    [[nodiscard]] float GetDrawSizeOnAxis(int axis) const override;
+    [[nodiscard]] float GetAutoSizeOnAxis(int axis) const override;
 };
 
 } // namespace panlid2

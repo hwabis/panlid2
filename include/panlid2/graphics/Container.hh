@@ -64,7 +64,7 @@ class Container : public Drawable {
 
   protected:
     virtual void ConfigureChildDependencies(DependencyContainer& /*scope*/) {}
-    [[nodiscard]] float GetDrawSizeOnAxis(int axis) const override;
+    [[nodiscard]] float GetAutoSizeOnAxis(int axis) const override;
 
   private:
     friend class GameHost;

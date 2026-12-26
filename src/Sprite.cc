@@ -1,8 +1,6 @@
 #include "panlid2/graphics/Sprite.hh"
 #include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/GraphicsUtils.hh"
-#include "panlid2/graphics/SizingMode.hh"
 #include <vector>
 
 namespace panlid2 {
@@ -25,14 +23,6 @@ void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
     });
 }
 
-float Sprite::GetDrawSizeOnAxis(int axis) const {
-    const SizingMode mode = axis == 0 ? XSizing : YSizing;
-
-    if (mode == SizingMode::Auto) {
-        return static_cast<float>(Tex.PixelSize[axis]);
-    }
-
-    return Drawable::GetDrawSizeOnAxis(axis);
-}
+float Sprite::GetAutoSizeOnAxis(int axis) const { return static_cast<float>(Tex.PixelSize[axis]); }
 
 } // namespace panlid2

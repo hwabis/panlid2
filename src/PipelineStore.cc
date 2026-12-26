@@ -76,10 +76,10 @@ std::vector<SDL_GPUVertexAttribute> ToSdl(const std::vector<VertexAttribute>& at
 
 PipelineStore::PipelineStore(SDL_GPUDevice* device, SDL_GPUTextureFormat defaultColorFormat)
     : device_(device), defaultColorFormat_(defaultColorFormat) {
-    Register(GetPassthroughPipeline());
+    Get(GetPassthroughPipeline());
 }
 
-PipelineKey PipelineStore::Register(const PipelineDescription& description) {
+PipelineKey PipelineStore::Get(const PipelineDescription& description) {
     std::scoped_lock lock{descriptionsMut_};
 
     if (!description.Name.empty()) {

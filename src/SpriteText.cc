@@ -1,7 +1,6 @@
 #include "panlid2/graphics/SpriteText.hh"
 #include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/textures/text/FontMetrics.hh"
 #include "panlid2/textures/text/FontStore.hh"
@@ -80,15 +79,7 @@ void SpriteText::AddDrawInfo(std::vector<DrawInfo>& out, const glm::mat3& world,
     }
 }
 
-float SpriteText::GetDrawSizeOnAxis(int axis) const {
-    const SizingMode mode = axis == 0 ? XSizing : YSizing;
-
-    if (mode == SizingMode::Auto) {
-        return textSize_[axis];
-    }
-
-    return Drawable::GetDrawSizeOnAxis(axis);
-}
+float SpriteText::GetAutoSizeOnAxis(int axis) const { return textSize_[axis]; }
 
 void SpriteText::rebuildLayout() {
     if (fontStore_ == nullptr) {

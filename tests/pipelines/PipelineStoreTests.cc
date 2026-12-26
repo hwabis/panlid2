@@ -22,8 +22,8 @@ PipelineDescription Named(const char* name) {
 TEST_CASE("Registering the same name twice gives the same key", "[PipelineStore]") {
     PipelineStore store{nullptr, SDL_GPU_TEXTUREFORMAT_INVALID};
 
-    const PipelineKey a = store.Register(Named("snake"));
-    const PipelineKey b = store.Register(Named("snake"));
+    const PipelineKey a = store.Get(Named("snake"));
+    const PipelineKey b = store.Get(Named("snake"));
 
     CHECK(a.Key == b.Key);
 }
@@ -31,8 +31,8 @@ TEST_CASE("Registering the same name twice gives the same key", "[PipelineStore]
 TEST_CASE("Different names give different keys", "[PipelineStore]") {
     PipelineStore store{nullptr, SDL_GPU_TEXTUREFORMAT_INVALID};
 
-    const PipelineKey a = store.Register(Named("snake"));
-    const PipelineKey b = store.Register(Named("glow"));
+    const PipelineKey a = store.Get(Named("snake"));
+    const PipelineKey b = store.Get(Named("glow"));
 
     CHECK(a.Key != b.Key);
 }
@@ -40,8 +40,8 @@ TEST_CASE("Different names give different keys", "[PipelineStore]") {
 TEST_CASE("Unnamed pipelines are never deduplicated", "[PipelineStore]") {
     PipelineStore store{nullptr, SDL_GPU_TEXTUREFORMAT_INVALID};
 
-    const PipelineKey a = store.Register(PipelineDescription{});
-    const PipelineKey b = store.Register(PipelineDescription{});
+    const PipelineKey a = store.Get(PipelineDescription{});
+    const PipelineKey b = store.Get(PipelineDescription{});
 
     CHECK(a.Key != b.Key);
 }
@@ -49,8 +49,8 @@ TEST_CASE("Unnamed pipelines are never deduplicated", "[PipelineStore]") {
 TEST_CASE("A named pipeline does not match an unnamed one", "[PipelineStore]") {
     PipelineStore store{nullptr, SDL_GPU_TEXTUREFORMAT_INVALID};
 
-    const PipelineKey named = store.Register(Named("snake"));
-    const PipelineKey unnamed = store.Register(PipelineDescription{});
+    const PipelineKey named = store.Get(Named("snake"));
+    const PipelineKey unnamed = store.Get(PipelineDescription{});
 
     CHECK(named.Key != unnamed.Key);
 }
@@ -68,7 +68,7 @@ TEST_CASE("Concurrent registrations of one name all get the same key", "[Pipelin
         for (size_t t = 0; t < kThreads; ++t) {
             threads.emplace_back([&store, &keys, t] {
                 for (size_t i = 0; i < kPerThread; ++i) {
-                    keys[t].push_back(store.Register(Named("shared")).Key);
+                    keys[t].push_back(store.Get(Named("shared")).Key);
                 }
             });
         }

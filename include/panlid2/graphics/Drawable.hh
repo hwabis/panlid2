@@ -71,14 +71,14 @@ class Drawable {
     virtual void Update() {}
     virtual void AddDrawInfo(std::vector<DrawInfo>& /*total*/, const glm::mat3& /*world*/,
                              glm::vec2 /*drawSize*/) const {}
-
-    [[nodiscard]] virtual float GetDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
+    [[nodiscard]] virtual float GetAutoSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
   private:
     friend class Container;
     friend class InputManager;
 
     [[nodiscard]] glm::mat3 getLocalMatrix(glm::vec2 parentDrawSize, glm::vec2 drawSize) const;
+    [[nodiscard]] float getDrawSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
     virtual void loadTree(const DependencyContainer& deps);
     virtual void updateTree();
