@@ -12,6 +12,7 @@ add_test_executable(panlid2-tests panlid2
   input/ResizeTests.cc
   pipelines/PipelineStoreTests.cc
   textures/TextureStoreTests.cc
+  textures/text/FontStoreTests.cc
   timing/FramedClockTests.cc
   timing/ManualClockTests.cc
   timing/StopwatchClockTests.cc
