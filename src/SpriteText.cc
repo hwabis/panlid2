@@ -109,7 +109,7 @@ void SpriteText::rebuildLayout() {
         cursorX += glyph.Advance;
     }
 
-    textSize_ = {cursorX, metrics.Ascent + metrics.Descent};
+    textSize_ = {std::ceil(cursorX), std::ceil(metrics.Ascent + metrics.Descent)};
 }
 
 } // namespace panlid2
