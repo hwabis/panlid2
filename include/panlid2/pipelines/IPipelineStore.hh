@@ -8,7 +8,7 @@ namespace panlid2 {
 class IPipelineStore {
   public:
     virtual ~IPipelineStore() = default;
-    virtual PipelineKey Register(const PipelineDescription& description) = 0;
+    virtual PipelineKey Get(const PipelineDescription& description) = 0;
 };
 
 } // namespace panlid2

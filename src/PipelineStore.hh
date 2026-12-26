@@ -26,7 +26,7 @@ class PipelineStore : public IPipelineStore {
 
     explicit PipelineStore(SDL_GPUDevice* device, SDL_GPUTextureFormat defaultColorFormat);
 
-    PipelineKey Register(const PipelineDescription& description) override;
+    PipelineKey Get(const PipelineDescription& description) override;
     void BuildPendingPipelines();
     // Key 0 provides a default passthrough pipeline
     [[nodiscard]] const GpuPipeline* Resolve(PipelineKey key) const;
