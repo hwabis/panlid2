@@ -8,6 +8,7 @@
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/graphics/Sprite.hh"
+#include "panlid2/graphics/SpriteText.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include <chrono>
 #include <panlid2/graphics/Box.hh>
@@ -80,6 +81,13 @@ class SampleGame : public Container {
                 s.Origin = Anchor::BottomLeft;
                 s.XSizing = panlid2::SizingMode::Relative;
                 s.Size = {0.8, 100};
+            });
+
+            d.Add<SpriteText>([](SpriteText& s) {
+                s.SetText("hi BYE 123 !? ...");
+                s.Anchor = Anchor::TopRight;
+                s.Origin = Anchor::TopRight;
+                s.Position = {-20, 20};
             });
         });
     }

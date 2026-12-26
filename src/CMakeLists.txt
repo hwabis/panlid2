@@ -40,7 +40,6 @@ target_link_libraries(panlid2
 
 include("${PROJECT_SOURCE_DIR}/cmake/slang_shaders.cmake")
 panlid_embed_shaders(panlid2
-  ${PROJECT_SOURCE_DIR}/assets/shaders/Passthrough.slang
+  ${PROJECT_SOURCE_DIR}/src/shaders/Passthrough.slang
 )
-# todo also embed fonts for games to use?
-# also need mechanism for games to add/embed custom ttf. same for shaders
+# todo need mechanism for games to add/embed custom shaders

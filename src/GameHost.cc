@@ -12,6 +12,7 @@
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/input/RawInputEvents.hh"
 #include "panlid2/textures/ITextureStore.hh"
+#include "panlid2/textures/text/FontStore.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
 #include <SDL3/SDL_error.h>
@@ -171,7 +172,10 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     setNewClockHz(monitorRefreshRate, activeFrameLimit);
 
     DependencyContainer deps;
-    deps.Cache<ITextureStore>(renderer.GetTextures());
+    ITextureStore& textureStore = renderer.GetTextures();
+    deps.Cache<ITextureStore>(textureStore);
+    FontStore fontStore{textureStore};
+    deps.Cache<FontStore>(fontStore);
 
     auto inputRoot = std::make_unique<InputManager>();
 
