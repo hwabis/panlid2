@@ -1,4 +1,5 @@
 #include "panlid2/GameHost.hh"
+#include "AudioStore.hh"
 #include "InputManager.hh"
 #include "Renderer.hh"
 #include "SdlHandles.hh"
@@ -7,6 +8,7 @@
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/allocation/TripleBuffer.hh"
+#include "panlid2/audio/IAudioStore.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
@@ -176,6 +178,8 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     deps.Cache<ITextureStore>(textureStore);
     FontStore fontStore{textureStore};
     deps.Cache<FontStore>(fontStore);
+    AudioStore audioStore;
+    deps.Cache<IAudioStore>(audioStore);
 
     auto inputRoot = std::make_unique<InputManager>();
 
