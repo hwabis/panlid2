@@ -1,7 +1,7 @@
 #include "AudioStore.hh"
 #include "TempSilentWav.hh"
-#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/audio/Sample.hh"
+#include "panlid2/resources/ResourceKeys.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstddef>

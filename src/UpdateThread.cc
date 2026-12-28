@@ -1,6 +1,6 @@
 #include "UpdateThread.hh"
+#include "TripleBuffer.hh"
 #include "panlid2/GameHostConfig.hh"
-#include "panlid2/allocation/TripleBuffer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"

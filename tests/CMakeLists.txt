@@ -1,6 +1,4 @@
 add_test_executable(panlid2-tests panlid2
-  allocation/DependencyContainerTests.cc
-  allocation/TripleBufferTests.cc
   audio/AudioStoreTests.cc
   audio/TrackTests.cc
   graphics/ContainerTests.cc
@@ -14,8 +12,10 @@ add_test_executable(panlid2-tests panlid2
   input/MouseAndKeyTests.cc
   input/ResizeTests.cc
   pipelines/PipelineStoreTests.cc
+  resources/DependencyContainerTests.cc
   textures/TextureStoreTests.cc
   textures/text/FontStoreTests.cc
+  threading/TripleBufferTests.cc
   timing/FramedClockTests.cc
   timing/ManualClockTests.cc
   timing/StopwatchClockTests.cc

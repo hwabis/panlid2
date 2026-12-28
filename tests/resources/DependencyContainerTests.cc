@@ -1,4 +1,4 @@
-#include "panlid2/allocation/DependencyContainer.hh"
+#include "panlid2/resources/DependencyContainer.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
 

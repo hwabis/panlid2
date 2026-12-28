@@ -1,11 +1,11 @@
 #pragma once
 
-#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/input/InputEvents.hh"
+#include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <glm/glm.hpp>
 #include <memory>

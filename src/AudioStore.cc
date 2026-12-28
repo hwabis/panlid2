@@ -1,9 +1,9 @@
 #include "AudioStore.hh"
 #include "SoundHandle.hh"
 #include "Track.hh"
-#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/audio/ITrack.hh"
 #include "panlid2/audio/Sample.hh"
+#include "panlid2/resources/ResourceKeys.hh"
 #include <SDL3/SDL_filesystem.h>
 #include <algorithm>
 #include <array>

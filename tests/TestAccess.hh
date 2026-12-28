@@ -1,9 +1,9 @@
 #pragma once
 
-#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/resources/DependencyContainer.hh"
 #include <vector>
 
 namespace panlid2 {

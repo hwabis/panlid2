@@ -1,4 +1,4 @@
-#include "panlid2/allocation/TripleBuffer.hh"
+#include "TripleBuffer.hh"
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>

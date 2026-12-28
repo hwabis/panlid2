@@ -1,8 +1,8 @@
 #pragma once
 
-#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/textures/Texture.hh"
 #include "panlid2/textures/text/FontUsage.hh"
 #include <glm/vec2.hpp>

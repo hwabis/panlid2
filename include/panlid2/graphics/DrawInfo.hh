@@ -1,6 +1,6 @@
 #pragma once
 
-#include "panlid2/allocation/ResourceKeys.hh"
+#include "panlid2/resources/ResourceKeys.hh"
 #include <array>
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>

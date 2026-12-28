@@ -1,7 +1,7 @@
 #include "panlid2/graphics/SpriteText.hh"
-#include "panlid2/allocation/DependencyContainer.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/textures/text/FontMetrics.hh"
 #include "panlid2/textures/text/FontStore.hh"
 #include "panlid2/textures/text/FontUsage.hh"

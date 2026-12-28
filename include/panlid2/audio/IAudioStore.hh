@@ -1,8 +1,8 @@
 #pragma once
 
-#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/audio/ITrack.hh"
 #include "panlid2/audio/Sample.hh"
+#include "panlid2/resources/ResourceKeys.hh"
 #include <memory>
 #include <string>
 
