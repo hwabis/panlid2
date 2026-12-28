@@ -1,9 +1,8 @@
 #pragma once
 
-#include "panlid2/audio/AudioGroupKey.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/audio/ITrack.hh"
 #include "panlid2/audio/Sample.hh"
-#include "panlid2/audio/SampleKey.hh"
 #include <memory>
 #include <string>
 
@@ -19,7 +18,7 @@ class IAudioStore {
 
     [[nodiscard]] virtual Sample GetSample(std::string path, AudioGroupKey group = {}) = 0;
     // Use Sample::Play instead of this
-    virtual void PlaySample(SampleKey key, AudioGroupKey group, float volume) = 0;
+    virtual void PlaySample(SampleKey key, float volume) = 0;
 
     [[nodiscard]] virtual std::unique_ptr<ITrack> GetTrack(std::string path,
                                                            AudioGroupKey group = {}) = 0;

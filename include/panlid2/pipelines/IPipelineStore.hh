@@ -1,7 +1,7 @@
 #pragma once
 
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
-#include "panlid2/pipelines/PipelineKey.hh"
 
 namespace panlid2 {
 

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "SdlHandles.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/pipelines/IPipelineStore.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
-#include "panlid2/pipelines/PipelineKey.hh"
 #include <SDL3/SDL_gpu.h>
 #include <cstddef>
 #include <mutex>

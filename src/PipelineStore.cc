@@ -1,8 +1,8 @@
 #include "PipelineStore.hh"
 #include "SdlHandles.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
-#include "panlid2/pipelines/PipelineKey.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>

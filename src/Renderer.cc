@@ -3,10 +3,9 @@
 #include "SdlHandles.hh"
 #include "ViewUniforms.hh"
 #include "panlid2/GameHostConfig.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
-#include "panlid2/pipelines/PipelineKey.hh"
-#include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>

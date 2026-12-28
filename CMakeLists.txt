@@ -14,6 +14,8 @@ find_package(SDL3_image REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(Stb REQUIRED)
 
+find_path(MINIAUDIO_INCLUDE_DIRS "miniaudio.h" REQUIRED)
+
 include(${PROJECT_SOURCE_DIR}/cmake/project_helpers.cmake)
 enable_testing()
 

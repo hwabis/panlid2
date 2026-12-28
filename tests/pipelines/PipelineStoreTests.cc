@@ -1,6 +1,6 @@
 #include "PipelineStore.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
-#include "panlid2/pipelines/PipelineKey.hh"
 #include <SDL3/SDL_gpu.h>
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>

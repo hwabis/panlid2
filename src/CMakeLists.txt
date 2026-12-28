@@ -1,4 +1,5 @@
 add_library(panlid2
+  AudioStore.cc
   Container.cc
   Drawable.cc
   DrawSizePreservingFillContainer.cc
@@ -6,9 +7,11 @@ add_library(panlid2
   FramedClock.cc
   GameHost.cc
   InputManager.cc
+  MiniaudioImpl.cc
   PassthroughPipeline.cc
   PipelineStore.cc
   Renderer.cc
+  Sample.cc
   Sprite.cc
   SpriteText.cc
   StbImpl.cc
@@ -27,7 +30,12 @@ target_include_directories(panlid2
   PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${Stb_INCLUDE_DIR}
+  ${MINIAUDIO_INCLUDE_DIRS}
 )
+
+if(UNIX AND NOT APPLE)
+  target_link_libraries(panlid2 PRIVATE pthread m dl)
+endif()
 
 target_link_libraries(panlid2
   PUBLIC

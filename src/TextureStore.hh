@@ -1,9 +1,9 @@
 #pragma once
 
 #include "SdlHandles.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/textures/Texture.hh"
-#include "panlid2/textures/TextureKey.hh"
 #include <SDL3/SDL_gpu.h>
 #include <cstddef>
 #include <cstdint>

@@ -1,7 +1,6 @@
 #pragma once
 
-#include "panlid2/audio/AudioGroupKey.hh"
-#include "panlid2/audio/SampleKey.hh"
+#include "panlid2/allocation/ResourceKeys.hh"
 
 namespace panlid2 {
 
