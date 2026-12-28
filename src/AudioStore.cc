@@ -79,32 +79,53 @@ struct AudioStore::Impl {
         }
         return Groups[group.GetValue() - 1].get();
     }
+
+    bool TryInit(bool useNullBackend) {
+        ma_engine_config engineConfig = ma_engine_config_init();
+
+        if (useNullBackend) {
+            NullContext.emplace();
+            constexpr std::array<ma_backend, 1> kBackends = {ma_backend_null};
+            const ma_context_config contextConfig = ma_context_config_init();
+
+            if (ma_result res = ma_context_init(kBackends.data(), kBackends.size(), &contextConfig,
+                                                &*NullContext);
+                res != MA_SUCCESS) {
+                spdlog::error("AudioStore: ma_context_init failed: {}", ma_result_description(res));
+
+                NullContext.reset();
+                return false;
+            }
+
+            engineConfig.pContext = &*NullContext;
+        }
+
+        Engine.emplace();
+        if (ma_result res = ma_engine_init(&engineConfig, &*Engine); res != MA_SUCCESS) {
+            spdlog::error("AudioStore: ma_engine_init failed: {}", ma_result_description(res));
+
+            Engine.reset();
+
+            if (NullContext) {
+                ma_context_uninit(&*NullContext);
+                NullContext.reset();
+            }
+
+            return false;
+        }
+
+        return true;
+    }
 };
 
 AudioStore::AudioStore(bool silent) : impl_(std::make_unique<Impl>()) {
-    ma_engine_config engineConfig = ma_engine_config_init();
-
-    if (silent) {
-        impl_->NullContext.emplace();
-        std::array<ma_backend, 1> backends = {ma_backend_null};
-        const ma_context_config contextConfig = ma_context_config_init();
-        const ma_result result =
-            ma_context_init(backends.data(), 1, &contextConfig, &*impl_->NullContext);
-        if (result != MA_SUCCESS) {
-            impl_->NullContext.reset();
-            throw std::runtime_error(
-                std::format("AudioStore: null backend failed: {}", ma_result_description(result)));
-        }
-
-        engineConfig.pContext = &*impl_->NullContext;
+    if (!silent && !impl_->TryInit(false)) {
+        spdlog::error("AudioStore: no audio device, continuing without sound");
+        silent = true;
     }
 
-    impl_->Engine.emplace();
-    const ma_result result = ma_engine_init(&engineConfig, &*impl_->Engine);
-    if (result != MA_SUCCESS) {
-        impl_->Engine.reset();
-        throw std::runtime_error(
-            std::format("AudioStore: ma_engine_init failed: {}", ma_result_description(result)));
+    if (silent && !impl_->TryInit(true)) {
+        throw std::runtime_error("AudioStore: could not start the null audio backend");
     }
 }
 
