@@ -12,6 +12,7 @@ add_library(panlid2
   PipelineStore.cc
   Renderer.cc
   Sample.cc
+  Scheduler.cc
   Sprite.cc
   SpriteText.cc
   StbImpl.cc
