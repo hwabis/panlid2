@@ -125,10 +125,70 @@ TEST_CASE("A container without a parent does nothing", "[DrawSizePreserving]") {
     RequireVec(c.Scale, 1, 1);
 }
 
-TEST_CASE("A zero target size is an error", "[DrawSizePreserving]") {
-    Scene s{{800, 600}, {0, 500}, DrawSizePreservationStrategy::Minimum};
+TEST_CASE("A target of 0x0 or with a negative side is an error", "[DrawSizePreserving]") {
+    Scene zero{{800, 600}, {0, 0}, DrawSizePreservationStrategy::Minimum};
+    REQUIRE_THROWS_AS(zero.Update(), std::runtime_error);
 
-    REQUIRE_THROWS_AS(s.Update(), std::runtime_error);
+    Scene negativeX{{800, 600}, {-1, 500}, DrawSizePreservationStrategy::Minimum};
+    REQUIRE_THROWS_AS(negativeX.Update(), std::runtime_error);
+
+    Scene negativeY{{800, 600}, {500, -1}, DrawSizePreservationStrategy::Minimum};
+    REQUIRE_THROWS_AS(negativeY.Update(), std::runtime_error);
+}
+
+TEST_CASE("A zero target width leaves the width free and scales by height",
+          "[DrawSizePreserving]") {
+    Scene s{{800, 600}, {0, 500}, DrawSizePreservationStrategy::Minimum};
+    s.Update();
+
+    // 600 / 500, and the content is exactly 500 tall
+    RequireVec(s.Dsp->Scale, 1.2F, 1.2F);
+    RequireVec(s.Dsp->GetDrawSize(), 800 / 1.2F, 500);
+}
+
+TEST_CASE("A zero target height leaves the height free and scales by width",
+          "[DrawSizePreserving]") {
+    Scene s{{800, 600}, {400, 0}, DrawSizePreservationStrategy::Minimum};
+    s.Update();
+
+    RequireVec(s.Dsp->Scale, 2, 2);
+    RequireVec(s.Dsp->GetDrawSize(), 400, 300);
+}
+
+TEST_CASE("With a free width, a wider window gives the same scale and more width",
+          "[DrawSizePreserving]") {
+    Scene narrow{{800, 600}, {0, 500}, DrawSizePreservationStrategy::Minimum};
+    Scene wide{{1600, 600}, {0, 500}, DrawSizePreservationStrategy::Minimum};
+    narrow.Update();
+    wide.Update();
+
+    RequireVec(narrow.Dsp->Scale, 1.2F, 1.2F);
+    RequireVec(wide.Dsp->Scale, 1.2F, 1.2F);
+    RequireVec(narrow.Dsp->GetDrawSize(), 800 / 1.2F, 500);
+    RequireVec(wide.Dsp->GetDrawSize(), 1600 / 1.2F, 500);
+}
+
+TEST_CASE("With one free axis, Minimum, Maximum and Average agree", "[DrawSizePreserving]") {
+    for (const auto strategy :
+         {DrawSizePreservationStrategy::Minimum, DrawSizePreservationStrategy::Maximum,
+          DrawSizePreservationStrategy::Average}) {
+        Scene s{{800, 600}, {0, 500}, strategy};
+        s.Update();
+
+        RequireVec(s.Dsp->Scale, 1.2F, 1.2F);
+    }
+}
+
+TEST_CASE("Separate leaves a free axis unscaled", "[DrawSizePreserving]") {
+    Scene freeWidth{{800, 600}, {0, 500}, DrawSizePreservationStrategy::Separate};
+    freeWidth.Update();
+    RequireVec(freeWidth.Dsp->Scale, 1, 1.2F);
+    RequireVec(freeWidth.Dsp->GetDrawSize(), 800, 500);
+
+    Scene freeHeight{{800, 600}, {400, 0}, DrawSizePreservationStrategy::Separate};
+    freeHeight.Update();
+    RequireVec(freeHeight.Dsp->Scale, 2, 1);
+    RequireVec(freeHeight.Dsp->GetDrawSize(), 400, 600);
 }
 
 TEST_CASE("A non-default Position is an error", "[DrawSizePreserving][Contract]") {

@@ -7,9 +7,10 @@
 namespace panlid2 {
 
 void DrawSizePreservingFillContainer::Update() {
-    if (TargetDrawSize.x <= 0.0F || TargetDrawSize.y <= 0.0F) {
+    if (TargetDrawSize.x < 0.0F || TargetDrawSize.y < 0.0F ||
+        (TargetDrawSize.x == 0.0F && TargetDrawSize.y == 0.0F)) {
         throw std::runtime_error(
-            "DrawSizePreservingFillContainer target draw size cannot be 0x0 or smaller");
+            "DrawSizePreservingFillContainer target draw size cannot be negative or 0x0");
     }
 
     if (Position != glm::vec2{0, 0} || Anchor != Anchor::TopLeft || Origin != Anchor::TopLeft ||
@@ -28,26 +29,38 @@ void DrawSizePreservingFillContainer::Update() {
         return;
     }
 
-    const glm::vec2 ratio = parentSize / TargetDrawSize;
+    if (TargetDrawSize.x == 0.0F) {
+        const float scaleY = parentSize.y / TargetDrawSize.y;
+        Scale = (Strategy == DrawSizePreservationStrategy::Separate) ? glm::vec2{1.0F, scaleY}
+                                                                     : glm::vec2{scaleY, scaleY};
+    } else if (TargetDrawSize.y == 0.0F) {
+        const float scaleX = parentSize.x / TargetDrawSize.x;
+        Scale = (Strategy == DrawSizePreservationStrategy::Separate) ? glm::vec2{scaleX, 1.0F}
+                                                                     : glm::vec2{scaleX, scaleX};
+    } else {
+        const glm::vec2 ratio = parentSize / TargetDrawSize;
 
-    switch (Strategy) {
-    case DrawSizePreservationStrategy::Minimum: {
-        Scale = {std::min(ratio.x, ratio.y), std::min(ratio.x, ratio.y)};
-        break;
-    }
-    case DrawSizePreservationStrategy::Maximum: {
-        Scale = {std::max(ratio.x, ratio.y), std::max(ratio.x, ratio.y)};
-        break;
-    }
-    case DrawSizePreservationStrategy::Average: {
-        const float avg = (ratio.x + ratio.y) * 0.5F;
-        Scale = {avg, avg};
-        break;
-    }
-    case DrawSizePreservationStrategy::Separate: {
-        Scale = ratio;
-        break;
-    }
+        switch (Strategy) {
+        case DrawSizePreservationStrategy::Minimum: {
+            const float minScale = std::min(ratio.x, ratio.y);
+            Scale = {minScale, minScale};
+            break;
+        }
+        case DrawSizePreservationStrategy::Maximum: {
+            const float maxScale = std::max(ratio.x, ratio.y);
+            Scale = {maxScale, maxScale};
+            break;
+        }
+        case DrawSizePreservationStrategy::Average: {
+            const float avg = (ratio.x + ratio.y) * 0.5F;
+            Scale = {avg, avg};
+            break;
+        }
+        case DrawSizePreservationStrategy::Separate: {
+            Scale = ratio;
+            break;
+        }
+        }
     }
 
     Size = parentSize / Scale;
