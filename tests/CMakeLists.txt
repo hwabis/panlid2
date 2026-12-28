@@ -2,6 +2,7 @@ add_test_executable(panlid2-tests panlid2
   allocation/DependencyContainerTests.cc
   allocation/TripleBufferTests.cc
   audio/AudioStoreTests.cc
+  audio/TrackTests.cc
   graphics/ContainerTests.cc
   graphics/DrawableTests.cc
   graphics/DrawTreeTests.cc

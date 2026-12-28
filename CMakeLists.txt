@@ -8,13 +8,12 @@ project(
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(Catch2 3 REQUIRED)
+find_path(MINIAUDIO_INCLUDE_DIRS "miniaudio.h" REQUIRED)
 find_package(glm REQUIRED)
 find_package(SDL3 REQUIRED)
 find_package(SDL3_image REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(Stb REQUIRED)
-
-find_path(MINIAUDIO_INCLUDE_DIRS "miniaudio.h" REQUIRED)
 
 include(${PROJECT_SOURCE_DIR}/cmake/project_helpers.cmake)
 enable_testing()

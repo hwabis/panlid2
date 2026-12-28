@@ -62,6 +62,13 @@ bool Track::Seek(std::chrono::duration<double, std::milli> position) {
     const double seconds = position.count() / 1000.0;
     const auto frame =
         static_cast<ma_uint64>(std::llround(seconds * static_cast<double>(sampleRate_)));
+
+    ma_uint64 length = 0;
+    if (ma_sound_get_length_in_pcm_frames(&handle_->Sound, &length) == MA_SUCCESS && length > 0 &&
+        frame > length) {
+        return false;
+    }
+
     return ma_sound_seek_to_pcm_frame(&handle_->Sound, frame) == MA_SUCCESS;
 }
 

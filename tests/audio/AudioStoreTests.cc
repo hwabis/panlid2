@@ -1,54 +1,18 @@
 #include "AudioStore.hh"
+#include "TempSilentWav.hh"
 #include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/audio/Sample.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <ios>
 #include <stdexcept>
 #include <string>
 #include <thread>
-#include <vector>
 
 using namespace panlid2;
+using namespace panlid2::test;
 
 namespace {
-
-constexpr uint32_t kSampleRate = 8000;
-
-void Put16(std::ofstream& out, uint16_t v) {
-    out.put(static_cast<char>(v & 0xFF));
-    out.put(static_cast<char>(v >> 8));
-}
-void Put32(std::ofstream& out, uint32_t v) {
-    Put16(out, static_cast<uint16_t>(v & 0xFFFF));
-    Put16(out, static_cast<uint16_t>(v >> 16));
-}
-
-// 16-bit mono silence at 8 kHz
-std::string WriteSilentWav(const std::string& name, uint32_t frames = 800) {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / name;
-    const uint32_t bytes = frames * 2;
-    std::ofstream out(path, std::ios::binary);
-    out.write("RIFF", 4);
-    Put32(out, 36 + bytes);
-    out.write("WAVEfmt ", 8);
-    Put32(out, 16);
-    Put16(out, 1); // PCM
-    Put16(out, 1); // mono
-    Put32(out, kSampleRate);
-    Put32(out, kSampleRate * 2);
-    Put16(out, 2);
-    Put16(out, 16);
-    out.write("data", 4);
-    Put32(out, bytes);
-    const std::vector<char> silence(bytes, 0);
-    out.write(silence.data(), static_cast<std::streamsize>(silence.size()));
-    return path.string();
-}
 
 constexpr size_t kVoiceCap = 8;
 
@@ -102,7 +66,8 @@ TEST_CASE("A missing file gives a sample that plays silently", "[AudioStore]") {
 
 TEST_CASE("A loaded sample starts with one voice", "[AudioStore]") {
     AudioStore store{true};
-    const std::string wav = WriteSilentWav("panlid2_audio_load_test.wav");
+    const TempSilentWav wavFile("panlid2_audio_load_test.wav");
+    const std::string wav = wavFile.GetPath();
 
     const Sample sample = store.GetSample(wav);
 
@@ -111,7 +76,8 @@ TEST_CASE("A loaded sample starts with one voice", "[AudioStore]") {
 
 TEST_CASE("Asking for the same sample again reuses its pool", "[AudioStore]") {
     AudioStore store{true};
-    const std::string wav = WriteSilentWav("panlid2_audio_cache_test.wav", kSampleRate);
+    const TempSilentWav wavFile("panlid2_audio_cache_test.wav");
+    const std::string wav = wavFile.GetPath();
 
     const Sample first = store.GetSample(wav);
     first.Play();
@@ -126,7 +92,8 @@ TEST_CASE("Asking for the same sample again reuses its pool", "[AudioStore]") {
 
 TEST_CASE("Overlapping plays grow the voice pool", "[AudioStore]") {
     AudioStore store{true};
-    const std::string wav = WriteSilentWav("panlid2_audio_grow_test.wav");
+    const TempSilentWav wavFile("panlid2_audio_grow_test.wav");
+    const std::string wav = wavFile.GetPath();
     const Sample sample = store.GetSample(wav);
     REQUIRE(store.GetVoiceCount(wav) == 1);
 
@@ -138,7 +105,8 @@ TEST_CASE("Overlapping plays grow the voice pool", "[AudioStore]") {
 
 TEST_CASE("Finished sounds are reused without growing the voice pool", "[AudioStore]") {
     AudioStore store{true};
-    const std::string wav = WriteSilentWav("panlid2_audio_reuse_test.wav"); // 0.1 s long
+    const TempSilentWav wavFile("panlid2_audio_reuse_test.wav");
+    const std::string wav = wavFile.GetPath();
     const Sample sample = store.GetSample(wav);
 
     sample.Play();
@@ -150,8 +118,8 @@ TEST_CASE("Finished sounds are reused without growing the voice pool", "[AudioSt
 
 TEST_CASE("The voice pool stops growing at the cap and extra plays are dropped", "[AudioStore]") {
     AudioStore store{true};
-    // 1 s long, so none of the voices finish while the loop runs
-    const std::string wav = WriteSilentWav("panlid2_audio_cap_test.wav", kSampleRate);
+    const TempSilentWav wavFile("panlid2_audio_cap_test.wav", TempSilentWav::kOneSecondFrames);
+    const std::string wav = wavFile.GetPath();
     const Sample sample = store.GetSample(wav);
 
     for (int i = 0; i < 50; ++i) {
@@ -163,7 +131,8 @@ TEST_CASE("The voice pool stops growing at the cap and extra plays are dropped",
 
 TEST_CASE("A sample can be played through master and through a group", "[AudioStore]") {
     AudioStore store{true};
-    const std::string wav = WriteSilentWav("panlid2_audio_group_test.wav");
+    const TempSilentWav wavFile("panlid2_audio_group_test.wav");
+    const std::string wav = wavFile.GetPath();
 
     const AudioGroupKey effects = store.CreateGroup();
     const Sample inMaster = store.GetSample(wav);
@@ -176,7 +145,8 @@ TEST_CASE("A sample can be played through master and through a group", "[AudioSt
 
 TEST_CASE("The same file in two groups gets separate voice pools", "[AudioStore]") {
     AudioStore store{true};
-    const std::string wav = WriteSilentWav("panlid2_audio_pools_test.wav", kSampleRate);
+    const TempSilentWav wavFile("panlid2_audio_pools_test.wav", TempSilentWav::kOneSecondFrames);
+    const std::string wav = wavFile.GetPath();
 
     const AudioGroupKey effects = store.CreateGroup();
     const Sample inMaster = store.GetSample(wav);
