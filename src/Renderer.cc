@@ -165,9 +165,9 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         if (pipeline == nullptr) {
             static std::once_flag logged;
             std::call_once(logged, [&] {
-                spdlog::error("Tried to get an unloaded pipeline (key {})", pipelineKey.Key);
+                spdlog::error("Tried to get an unloaded pipeline (key {})", pipelineKey.GetValue());
             });
-            pipeline = pipelines_.Resolve(PipelineKey{0});
+            pipeline = pipelines_.Resolve(PipelineKey{});
         }
 
         const auto byteCount = static_cast<Uint32>(vertices.size() * sizeof(vertices[0]));
@@ -204,9 +204,10 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         if (pipeline == nullptr) {
             static std::once_flag logged;
             std::call_once(logged, [&] {
-                spdlog::error("Tried to get an unloaded pipeline (key {})", draw.PipeKey.Key);
+                spdlog::error("Tried to get an unloaded pipeline (key {})",
+                              draw.PipeKey.GetValue());
             });
-            pipeline = pipelines_.Resolve(PipelineKey{0});
+            pipeline = pipelines_.Resolve(PipelineKey{});
         }
 
         if (prevPipeKey != draw.PipeKey) {

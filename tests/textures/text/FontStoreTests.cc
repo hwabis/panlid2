@@ -62,8 +62,8 @@ TEST_CASE("One font and size share one atlas texture; another size gets its own"
     const FontUsage small{.Size = 20.0F};
     const FontUsage big{.Size = 32.0F};
 
-    CHECK(fonts.Get(small, 'A').Tex.Key.Key == fonts.Get(small, 'B').Tex.Key.Key);
-    CHECK(fonts.Get(small, 'A').Tex.Key.Key != fonts.Get(big, 'A').Tex.Key.Key);
+    CHECK(fonts.Get(small, 'A').Tex.Key == fonts.Get(small, 'B').Tex.Key);
+    CHECK(fonts.Get(small, 'A').Tex.Key != fonts.Get(big, 'A').Tex.Key);
 }
 
 TEST_CASE("Baking is cached: asking again returns the same glyph", "[FontStore]") {
@@ -73,7 +73,7 @@ TEST_CASE("Baking is cached: asking again returns the same glyph", "[FontStore]"
     const Glyph first = fonts.Get(FontUsage{}, 'A');
     const Glyph second = fonts.Get(FontUsage{}, 'A');
 
-    CHECK(first.Tex.Key.Key == second.Tex.Key.Key);
+    CHECK(first.Tex.Key == second.Tex.Key);
     CHECK(first.Tex.UvRect == second.Tex.UvRect);
 }
 
@@ -108,7 +108,7 @@ TEST_CASE("A missing font does not throw and gives magenta boxes with real sizes
     REQUIRE_NOTHROW(fonts.Get(missing, 'A'));
 
     const Glyph a = fonts.Get(missing, 'A');
-    CHECK(a.Tex.Key.Key > 1); // its own magenta texture
+    CHECK(a.Tex.Key.GetValue() > 1); // its own magenta texture
     CHECK(a.Tex.PixelSize.x > 0);
     CHECK(a.Tex.PixelSize.y > 0);
     CHECK(a.Advance > 0.0F);
@@ -123,5 +123,5 @@ TEST_CASE("A failed font is cached: it makes one texture, not one per request", 
     FontStore fonts{textures};
     const FontUsage missing{.Path = "assets/fonts/does_not_exist.ttf"};
 
-    CHECK(fonts.Get(missing, 'A').Tex.Key.Key == fonts.Get(missing, 'B').Tex.Key.Key);
+    CHECK(fonts.Get(missing, 'A').Tex.Key == fonts.Get(missing, 'B').Tex.Key);
 }

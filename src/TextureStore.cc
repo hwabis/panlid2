@@ -193,22 +193,22 @@ Texture TextureStore::enqueueSurface(SdlSurfaceHandle surface) {
     pending_.push_back(std::move(surface));
 
     return Texture{
-        .Key = {nextKey_++},
+        .Key = TextureKey{nextKey_++},
         .UvRect = {0.0F, 0.0F, 1.0F, 1.0F},
         .PixelSize = pixelSize,
     };
 }
 
 const GpuTexture* TextureStore::Resolve(TextureKey key) const {
-    if (key.Key >= uploaded_.size()) {
+    if (key.GetValue() >= uploaded_.size()) {
         static std::once_flag logged;
         std::call_once(logged, [&] {
-            spdlog::error("Failed to resolve texture. Key out of range ({})", key.Key);
+            spdlog::error("Failed to resolve texture. Key out of range ({})", key.GetValue());
         });
         return nullptr;
     }
 
-    const auto& tex = uploaded_[key.Key];
+    const auto& tex = uploaded_[key.GetValue()];
 
     if (tex.Handle == nullptr) {
         return nullptr;

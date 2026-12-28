@@ -4,7 +4,7 @@
 namespace panlid2 {
 
 void Sample::Play(float volume) const {
-    if (key_.Key == 0 || store_ == nullptr) {
+    if (!key_ || store_ == nullptr) {
         return;
     }
 

@@ -89,7 +89,7 @@ PipelineKey PipelineStore::Get(const PipelineDescription& description) {
     }
 
     descriptions_.push_back(description);
-    const PipelineKey key{.Key = descriptions_.size() - 1};
+    const PipelineKey key{descriptions_.size() - 1};
 
     if (!description.Name.empty()) {
         cachedKeys_.emplace(description.Name, key);
@@ -186,11 +186,11 @@ void PipelineStore::BuildPendingPipelines() {
 }
 
 const GpuPipeline* PipelineStore::Resolve(PipelineKey key) const {
-    if (key.Key >= built_.size()) {
+    if (key.GetValue() >= built_.size()) {
         return nullptr;
     }
 
-    return &built_[key.Key];
+    return &built_[key.GetValue()];
 }
 
 } // namespace panlid2

@@ -17,7 +17,7 @@ TEST_CASE("TextureStore::Get loads a PNG with its pixel size", "[TextureStore]")
 
     CHECK(tex.PixelSize == glm::ivec2{4, 2});
     CHECK(tex.UvRect == glm::vec4{0.0F, 0.0F, 1.0F, 1.0F});
-    CHECK(tex.Key.Key > 1); // 0 is white, 1 is magenta
+    CHECK(tex.Key.GetValue() > 1); // 0 is white, 1 is magenta
 }
 
 TEST_CASE("TextureStore::Get returns the magenta placeholder for a missing file",
@@ -26,7 +26,7 @@ TEST_CASE("TextureStore::Get returns the magenta placeholder for a missing file"
 
     const Texture tex = store.Get("assets/textures/does_not_exist.png");
 
-    CHECK(tex.Key.Key == 1);
+    CHECK(tex.Key.GetValue() == 1);
     CHECK(tex.PixelSize == glm::ivec2{1, 1});
 }
 
@@ -38,9 +38,9 @@ TEST_CASE("TextureStore::Get caches by path", "[TextureStore]") {
     const Texture missing1 = store.Get("assets/textures/nope.png");
     const Texture missing2 = store.Get("assets/textures/nope.png");
 
-    CHECK(a.Key.Key == b.Key.Key);
-    CHECK(missing1.Key.Key == missing2.Key.Key);
-    CHECK(a.Key.Key != missing1.Key.Key);
+    CHECK(a.Key == b.Key);
+    CHECK(missing1.Key == missing2.Key);
+    CHECK(a.Key != missing1.Key);
 }
 
 TEST_CASE("TextureStore creates a texture from RGBA pixels", "[TextureStore]") {
@@ -51,7 +51,7 @@ TEST_CASE("TextureStore creates a texture from RGBA pixels", "[TextureStore]") {
 
     CHECK(tex.PixelSize == glm::ivec2{4, 2});
     CHECK(tex.UvRect == glm::vec4{0.0F, 0.0F, 1.0F, 1.0F});
-    CHECK(tex.Key.Key > 1);
+    CHECK(tex.Key.GetValue() > 1);
 }
 
 TEST_CASE("Creating from pixels is not cached: each call is a new texture", "[TextureStore]") {
@@ -61,7 +61,7 @@ TEST_CASE("Creating from pixels is not cached: each call is a new texture", "[Te
     const Texture a = store.Create(pixels, {2, 2});
     const Texture b = store.Create(pixels, {2, 2});
 
-    CHECK(a.Key.Key != b.Key.Key);
+    CHECK(a.Key != b.Key);
 }
 
 TEST_CASE("Creating from pixels with the wrong byte count gives the magenta placeholder",
@@ -71,7 +71,7 @@ TEST_CASE("Creating from pixels with the wrong byte count gives the magenta plac
 
     const Texture tex = store.Create(pixels, {4, 2});
 
-    CHECK(tex.Key.Key == 1);
+    CHECK(tex.Key.GetValue() == 1);
     CHECK(tex.PixelSize == glm::ivec2{1, 1});
 }
 
@@ -80,6 +80,6 @@ TEST_CASE("Creating from pixels with a non-positive size gives the magenta place
     TextureStore store{nullptr};
     const std::vector<uint8_t> none;
 
-    CHECK(store.Create(none, {0, 4}).Key.Key == 1);
-    CHECK(store.Create(none, {4, -1}).Key.Key == 1);
+    CHECK(store.Create(none, {0, 4}).Key.GetValue() == 1);
+    CHECK(store.Create(none, {4, -1}).Key.GetValue() == 1);
 }

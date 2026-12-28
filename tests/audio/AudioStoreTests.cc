@@ -61,7 +61,7 @@ TEST_CASE("Groups can be created, nested and set to any volume", "[AudioStore]")
     const AudioGroupKey effects = store.CreateGroup();
     const AudioGroupKey ui = store.CreateGroup(effects);
 
-    CHECK(music.Key != 0);
+    CHECK(music.GetValue() != 0);
     CHECK(music != effects);
     CHECK(ui != effects);
 
@@ -72,12 +72,15 @@ TEST_CASE("Groups can be created, nested and set to any volume", "[AudioStore]")
 }
 
 TEST_CASE("An unknown group is rejected", "[AudioStore]") {
-    AudioStore store{true};
-    const AudioGroupKey bogus{999};
+    AudioStore storeA{true};
+    AudioStore storeB{true};
+    const AudioGroupKey foreign = storeB.CreateGroup();
 
-    CHECK_THROWS_AS(store.CreateGroup(bogus), std::out_of_range);
-    CHECK_THROWS_AS(store.SetGroupVolume(bogus, 1.0F), std::out_of_range);
-    CHECK_THROWS_AS(store.GetSample("whatever.wav", bogus), std::out_of_range);
+    // storeA has no groups, so storeB's group key (1) is out of range for it
+
+    CHECK_THROWS_AS(storeA.CreateGroup(foreign), std::out_of_range);
+    CHECK_THROWS_AS(storeA.SetGroupVolume(foreign, 1.0F), std::out_of_range);
+    CHECK_THROWS_AS(storeA.GetSample("whatever.wav", foreign), std::out_of_range);
 }
 
 TEST_CASE("A default-constructed sample plays silently", "[AudioStore]") {

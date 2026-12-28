@@ -115,7 +115,7 @@ TEST_CASE("All characters of one font share one atlas texture", "[SpriteText]") 
 
     REQUIRE_FALSE(info.empty());
     for (const DrawInfo& d : info) {
-        CHECK(d.TexKey.Key == info.front().TexKey.Key);
+        CHECK(d.TexKey == info.front().TexKey);
     }
 }
 

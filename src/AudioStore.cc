@@ -119,13 +119,13 @@ struct AudioStore::Impl {
     }
 
     [[nodiscard]] ma_sound_group* FindGroup(AudioGroupKey group) const {
-        if (group.Key == 0) {
+        if (!group) {
             return nullptr;
         }
-        if (group.Key > Groups.size()) {
-            throw std::out_of_range(std::format("AudioStore: unknown group {}", group.Key));
+        if (group.GetValue() > Groups.size()) {
+            throw std::out_of_range(std::format("AudioStore: unknown group {}", group.GetValue()));
         }
-        return Groups[group.Key - 1].get();
+        return Groups[group.GetValue() - 1].get();
     }
 };
 
@@ -194,7 +194,7 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
 
     auto sound = SoundHandle::FromFile(&*impl_->Engine, fullPath, MA_SOUND_FLAG_DECODE, node);
     if (sound == nullptr) {
-        impl_->SampleCache.emplace(cacheKey, SampleKey{0});
+        impl_->SampleCache.emplace(cacheKey, SampleKey{});
         return {};
     }
 
@@ -208,11 +208,11 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
 }
 
 void AudioStore::PlaySample(SampleKey key, float volume) {
-    if (key.Key == 0 || key.Key > impl_->Samples.size()) {
+    if (!key || key.GetValue() > impl_->Samples.size()) {
         return;
     }
 
-    SamplePool& pool = impl_->Samples[key.Key - 1];
+    SamplePool& pool = impl_->Samples[key.GetValue() - 1];
 
     SoundHandle* chosen = nullptr;
     for (auto& voice : pool.Voices) {
@@ -251,11 +251,11 @@ std::unique_ptr<ITrack> AudioStore::GetTrack(std::string /*path*/, AudioGroupKey
 size_t AudioStore::VoiceCount(const std::string& path, AudioGroupKey group) const {
     const auto cached = impl_->SampleCache.find(std::make_pair(path, group));
 
-    if (cached == impl_->SampleCache.end() || cached->second.Key == 0) {
+    if (cached == impl_->SampleCache.end() || !cached->second) {
         return 0;
     }
 
-    return impl_->Samples[cached->second.Key - 1].Voices.size();
+    return impl_->Samples[cached->second.GetValue() - 1].Voices.size();
 }
 
 } // namespace panlid2
