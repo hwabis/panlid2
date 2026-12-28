@@ -186,7 +186,7 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
     const auto cacheKey = std::make_pair(path, group);
 
     if (auto cached = impl_->SampleCache.find(cacheKey); cached != impl_->SampleCache.end()) {
-        return Sample{cached->second, group, this};
+        return Sample{cached->second, this};
     }
 
     const std::filesystem::path p(path);
@@ -204,7 +204,7 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
 
     const SampleKey sampleKey{impl_->Samples.size()};
     impl_->SampleCache.emplace(cacheKey, sampleKey);
-    return Sample{sampleKey, group, this};
+    return Sample{sampleKey, this};
 }
 
 void AudioStore::PlaySample(SampleKey key, float volume) {
