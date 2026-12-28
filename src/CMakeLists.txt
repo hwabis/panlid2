@@ -18,6 +18,7 @@ add_library(panlid2
   StopwatchClock.cc
   TextureStore.cc
   ThrottledFrameClock.cc
+  Track.cc
   UpdateThread.cc
 )
 

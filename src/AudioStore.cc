@@ -1,4 +1,6 @@
 #include "AudioStore.hh"
+#include "SoundHandle.hh"
+#include "Track.hh"
 #include "panlid2/allocation/ResourceKeys.hh"
 #include "panlid2/audio/ITrack.hh"
 #include "panlid2/audio/Sample.hh"
@@ -25,56 +27,6 @@ namespace panlid2 {
 namespace {
 
 constexpr size_t kMaxVoicesPerSample = 8;
-
-class SoundHandle {
-  public:
-    ma_sound Sound{};
-
-    ~SoundHandle() {
-        if (initialized_) {
-            ma_sound_uninit(&Sound);
-        }
-    }
-    SoundHandle(const SoundHandle&) = delete;
-    SoundHandle& operator=(const SoundHandle&) = delete;
-
-    [[nodiscard]] static std::unique_ptr<SoundHandle>
-    FromFile(ma_engine* engine, const std::string& path, ma_uint32 flags, ma_sound_group* group) {
-        auto* raw = new SoundHandle();
-
-        if (const ma_result res =
-                ma_sound_init_from_file(engine, path.c_str(), flags, group, nullptr, &raw->Sound);
-            res != MA_SUCCESS) {
-            spdlog::error("AudioStore: failed to load '{}': {}", path, ma_result_description(res));
-            delete raw;
-            return nullptr;
-        }
-
-        raw->initialized_ = true;
-        return std::unique_ptr<SoundHandle>(raw);
-    }
-
-    [[nodiscard]] static std::unique_ptr<SoundHandle>
-    CopyFrom(ma_engine* engine, ma_sound* source, ma_uint32 flags, ma_sound_group* group) {
-        auto* raw = new SoundHandle();
-
-        if (const ma_result res = ma_sound_init_copy(engine, source, flags, group, &raw->Sound);
-            res != MA_SUCCESS) {
-            spdlog::error("AudioStore: failed to copy sound: {}", ma_result_description(res));
-            delete raw;
-            return nullptr;
-        }
-
-        raw->initialized_ = true;
-        return std::unique_ptr<SoundHandle>(raw);
-    }
-
-    [[nodiscard]] bool IsPlaying() const { return ma_sound_is_playing(&Sound) == MA_TRUE; }
-
-  private:
-    SoundHandle() = default;
-    bool initialized_ = false;
-};
 
 // Voice pool for overlapping plays of the same audio file bound to the same group
 struct SamplePool {
@@ -243,12 +195,16 @@ void AudioStore::PlaySample(SampleKey key, float volume) {
     ma_sound_start(&chosen->Sound);
 }
 
-std::unique_ptr<ITrack> AudioStore::GetTrack(std::string /*path*/, AudioGroupKey /*group*/) {
-    return nullptr;
-    // todo
+std::unique_ptr<ITrack> AudioStore::GetTrack(std::string path, AudioGroupKey group) {
+    ma_sound_group* node = impl_->FindGroup(group);
+    const std::filesystem::path p(path);
+    const std::string fullPath = p.is_absolute() ? path : impl_->BasePath + path;
+
+    auto sound = SoundHandle::FromFile(&*impl_->Engine, fullPath, MA_SOUND_FLAG_STREAM, node);
+    return std::make_unique<Track>(std::move(sound));
 }
 
-size_t AudioStore::VoiceCount(const std::string& path, AudioGroupKey group) const {
+size_t AudioStore::GetVoiceCount(const std::string& path, AudioGroupKey group) const {
     const auto cached = impl_->SampleCache.find(std::make_pair(path, group));
 
     if (cached == impl_->SampleCache.end() || !cached->second) {

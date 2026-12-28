@@ -10,7 +10,7 @@
 
 namespace panlid2 {
 
-class AudioStore final : public IAudioStore {
+class AudioStore : public IAudioStore {
   public:
     explicit AudioStore(bool silent = false);
     ~AudioStore() override;
@@ -29,7 +29,8 @@ class AudioStore final : public IAudioStore {
     [[nodiscard]] std::unique_ptr<ITrack> GetTrack(std::string path,
                                                    AudioGroupKey group = {}) override;
 
-    [[nodiscard]] size_t VoiceCount(const std::string& path, AudioGroupKey group = {}) const;
+    // Gets the number of voices so far for this file + group (the most overlapping plays seen)
+    [[nodiscard]] size_t GetVoiceCount(const std::string& path, AudioGroupKey group = {}) const;
 
   private:
     struct Impl;

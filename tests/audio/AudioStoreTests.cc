@@ -94,10 +94,10 @@ TEST_CASE("A missing file gives a sample that plays silently", "[AudioStore]") {
 
     const Sample sample = store.GetSample(missing);
     CHECK_NOTHROW(sample.Play());
-    CHECK(store.VoiceCount(missing) == 0);
+    CHECK(store.GetVoiceCount(missing) == 0);
 
     CHECK_NOTHROW(store.GetSample(missing).Play());
-    CHECK(store.VoiceCount(missing) == 0);
+    CHECK(store.GetVoiceCount(missing) == 0);
 }
 
 TEST_CASE("A loaded sample starts with one voice", "[AudioStore]") {
@@ -106,7 +106,7 @@ TEST_CASE("A loaded sample starts with one voice", "[AudioStore]") {
 
     const Sample sample = store.GetSample(wav);
 
-    CHECK(store.VoiceCount(wav) == 1);
+    CHECK(store.GetVoiceCount(wav) == 1);
 }
 
 TEST_CASE("Asking for the same sample again reuses its pool", "[AudioStore]") {
@@ -116,24 +116,24 @@ TEST_CASE("Asking for the same sample again reuses its pool", "[AudioStore]") {
     const Sample first = store.GetSample(wav);
     first.Play();
     first.Play(); // second voice
-    REQUIRE(store.VoiceCount(wav) == 2);
+    REQUIRE(store.GetVoiceCount(wav) == 2);
 
     const Sample again = store.GetSample(wav);
     again.Play();
 
-    CHECK(store.VoiceCount(wav) >= 2);
+    CHECK(store.GetVoiceCount(wav) >= 2);
 }
 
 TEST_CASE("Overlapping plays grow the voice pool", "[AudioStore]") {
     AudioStore store{true};
     const std::string wav = WriteSilentWav("panlid2_audio_grow_test.wav");
     const Sample sample = store.GetSample(wav);
-    REQUIRE(store.VoiceCount(wav) == 1);
+    REQUIRE(store.GetVoiceCount(wav) == 1);
 
     sample.Play();
     sample.Play(); // second voice
 
-    CHECK(store.VoiceCount(wav) == 2);
+    CHECK(store.GetVoiceCount(wav) == 2);
 }
 
 TEST_CASE("Finished sounds are reused without growing the voice pool", "[AudioStore]") {
@@ -145,7 +145,7 @@ TEST_CASE("Finished sounds are reused without growing the voice pool", "[AudioSt
     std::this_thread::sleep_for(std::chrono::milliseconds(200)); // let the 0.1 s finish
     sample.Play();
 
-    CHECK(store.VoiceCount(wav) == 1);
+    CHECK(store.GetVoiceCount(wav) == 1);
 }
 
 TEST_CASE("The voice pool stops growing at the cap and extra plays are dropped", "[AudioStore]") {
@@ -158,7 +158,7 @@ TEST_CASE("The voice pool stops growing at the cap and extra plays are dropped",
         CHECK_NOTHROW(sample.Play());
     }
 
-    CHECK(store.VoiceCount(wav) == kVoiceCap);
+    CHECK(store.GetVoiceCount(wav) == kVoiceCap);
 }
 
 TEST_CASE("A sample can be played through master and through a group", "[AudioStore]") {
@@ -181,12 +181,12 @@ TEST_CASE("The same file in two groups gets separate voice pools", "[AudioStore]
     const AudioGroupKey effects = store.CreateGroup();
     const Sample inMaster = store.GetSample(wav);
     const Sample inEffects = store.GetSample(wav, effects);
-    REQUIRE(store.VoiceCount(wav) == 1);
-    REQUIRE(store.VoiceCount(wav, effects) == 1);
+    REQUIRE(store.GetVoiceCount(wav) == 1);
+    REQUIRE(store.GetVoiceCount(wav, effects) == 1);
 
     inMaster.Play();
     inMaster.Play(); // grows the master pool only
 
-    CHECK(store.VoiceCount(wav) == 2);
-    CHECK(store.VoiceCount(wav, effects) == 1);
+    CHECK(store.GetVoiceCount(wav) == 2);
+    CHECK(store.GetVoiceCount(wav, effects) == 1);
 }
