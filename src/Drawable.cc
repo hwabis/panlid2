@@ -4,10 +4,12 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/resources/DependencyContainer.hh"
+#include "panlid2/threading/Scheduler.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <cstdlib>
 #include <glm/gtx/matrix_transform_2d.hpp>
 #include <glm/matrix.hpp>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -64,6 +66,8 @@ IFrameBasedClock* Drawable::GetClock() const {
 }
 
 void Drawable::Destroy() {
+    scheduler_.CancelAll();
+
     if (parent_ != nullptr) {
         parent_->Remove(*this);
     }
@@ -114,7 +118,13 @@ void Drawable::loadTree(const DependencyContainer& deps) {
     }
 }
 
-void Drawable::updateTree() { Update(); }
+void Drawable::updateTree() {
+    if (const IFrameBasedClock* clock = GetClock(); clock != nullptr) {
+        scheduler_.Update(*clock);
+    }
+
+    Update();
+}
 
 void Drawable::drawTree(std::vector<DrawInfo>& total, const glm::mat3& parentWorld,
                         glm::vec2 parentDrawSize) {

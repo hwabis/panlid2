@@ -6,6 +6,7 @@
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/input/InputEvents.hh"
 #include "panlid2/resources/DependencyContainer.hh"
+#include "panlid2/threading/Scheduler.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include <glm/glm.hpp>
 #include <memory>
@@ -56,6 +57,8 @@ class Drawable {
     // Sets clock for this and all descendents without their own override
     void SetClock(std::shared_ptr<IFrameBasedClock> clock) { clock_ = std::move(clock); }
 
+    [[nodiscard]] Scheduler& GetScheduler() { return scheduler_; }
+
     virtual bool OnMouseMove(const MouseMoveEvent& /*e*/) { return false; }
     virtual bool OnHover(const HoverEvent& /*e*/) { return false; }
     virtual void OnHoverLost() {}
@@ -94,6 +97,7 @@ class Drawable {
     bool isHovered_ = false;
 
     std::shared_ptr<IFrameBasedClock> clock_;
+    Scheduler scheduler_;
 };
 
 } // namespace panlid2
