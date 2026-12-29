@@ -5,6 +5,7 @@ add_test_executable(panlid2-tests panlid2
   graphics/DrawableClockTests.cc
   graphics/DrawableHitTestTests.cc
   graphics/DrawableTransformTests.cc
+  graphics/DrawableSchedulerTests.cc
   graphics/DrawTreeTests.cc
   graphics/DrawSizePreservingFillContainer.cc
   graphics/SizingTests.cc

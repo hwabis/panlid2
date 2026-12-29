@@ -386,7 +386,6 @@ TEST_CASE("Scheduler drops a repeated task whose callback threw", "[Scheduler]")
     REQUIRE_THROWS(f.UpdateAt(0ms));
     REQUIRE(runs == 1);
 
-    // The failed task is gone: it is not rescheduled and Cancel does not claim it.
     REQUIRE_NOTHROW(f.UpdateAt(1000ms));
     REQUIRE(runs == 1);
     REQUIRE_FALSE(f.Sched.Cancel(key));
