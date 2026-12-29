@@ -1,3 +1,4 @@
+#include "TestAccess.hh"
 #include "panlid2/resources/ResourceKeys.hh"
 #include "panlid2/threading/Scheduler.hh"
 #include "panlid2/timing/ManualClock.hh"
@@ -13,15 +14,13 @@ using namespace std::chrono_literals;
 
 namespace {
 
-// A task's delay counts from the first Update that picks it up, so most
-// tests call Update once at the current time to "register" what they added.
 struct Fixture {
     Scheduler Sched;
     ManualClock Clock;
 
     void UpdateAt(std::chrono::milliseconds time) {
         Clock.SetTime(time);
-        Sched.Update(Clock);
+        TestAccess::UpdateScheduler(Sched, Clock);
     }
 };
 

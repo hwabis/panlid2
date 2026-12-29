@@ -25,9 +25,12 @@ class Scheduler {
     void CancelAll();
     [[nodiscard]] bool HasPendingTasks() const;
 
-    void Update(const IClock& clock);
-
   private:
+    friend class Drawable;
+    friend struct TestAccess;
+
+    void update(const IClock& clock);
+
     struct ScheduledTask {
         ScheduledTaskKey Key{};
         std::function<void()> Fn;

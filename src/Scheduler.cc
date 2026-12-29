@@ -84,7 +84,7 @@ bool Scheduler::HasPendingTasks() const {
     return !pending_.empty() || !tasks_.empty();
 }
 
-void Scheduler::Update(const IClock& clock) {
+void Scheduler::update(const IClock& clock) {
     EnsureUpdateThread();
 
     const Duration now = clock.GetTime();

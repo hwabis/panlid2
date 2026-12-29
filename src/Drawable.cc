@@ -120,7 +120,7 @@ void Drawable::loadTree(const DependencyContainer& deps) {
 
 void Drawable::updateTree() {
     if (const IFrameBasedClock* clock = GetClock(); clock != nullptr) {
-        scheduler_.Update(*clock);
+        scheduler_.update(*clock);
     }
 
     Update();
