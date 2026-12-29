@@ -3,6 +3,7 @@ add_library(panlid2
   Container.cc
   Drawable.cc
   DrawSizePreservingFillContainer.cc
+  Easing.cc
   FontStore.cc
   FramedClock.cc
   GameHost.cc
