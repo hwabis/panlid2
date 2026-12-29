@@ -19,6 +19,7 @@ add_test_executable(panlid2-tests panlid2
   textures/TextureStoreTests.cc
   textures/text/FontStoreTests.cc
   threading/SchedulerTests.cc
+  threading/ThreadSafetyTests.cc
   threading/TripleBufferTests.cc
   timing/FramedClockTests.cc
   timing/ManualClockTests.cc
