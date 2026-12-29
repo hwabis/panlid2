@@ -1,8 +1,8 @@
 #pragma once
 
+#include "RawInputEvents.hh"
 #include "panlid2/input/KeyboardKey.hh"
 #include "panlid2/input/MouseButton.hh"
-#include "panlid2/input/RawInputEvents.hh"
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>

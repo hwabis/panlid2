@@ -1,11 +1,11 @@
 #pragma once
 
+#include "RawInputEvents.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/input/InputEvents.hh"
 #include "panlid2/input/KeyboardKey.hh"
 #include "panlid2/input/MouseButton.hh"
-#include "panlid2/input/RawInputEvents.hh"
 #include <mutex>
 #include <optional>
 #include <span>

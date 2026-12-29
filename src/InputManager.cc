@@ -1,8 +1,8 @@
 #include "InputManager.hh"
+#include "RawInputEvents.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/input/InputEvents.hh"
-#include "panlid2/input/RawInputEvents.hh"
 #include <algorithm>
 #include <mutex>
 #include <optional>

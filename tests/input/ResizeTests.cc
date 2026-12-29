@@ -1,8 +1,8 @@
 #include "InputManager.hh"
+#include "RawInputEvents.hh"
 #include "TestAccess.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
-#include "panlid2/input/RawInputEvents.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <glm/vec2.hpp>
 

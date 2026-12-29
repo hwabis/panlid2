@@ -1,9 +1,9 @@
 #include "InputManager.hh"
+#include "RawInputEvents.hh"
 #include "TestAccess.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/input/InputEvents.hh"
 #include "panlid2/input/MouseButton.hh"
-#include "panlid2/input/RawInputEvents.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <glm/vec2.hpp>
 #include <string>
