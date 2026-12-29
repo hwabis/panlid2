@@ -4,6 +4,7 @@
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/resources/DependencyContainer.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include <algorithm>
 #include <cstddef>
 #include <memory>
@@ -13,6 +14,10 @@
 namespace panlid2 {
 
 bool Container::Remove(Drawable& child) {
+    if (isLoaded_) {
+        EnsureUpdateThread();
+    }
+
     if (child.parent_ != this || child.isPendingRemoval_) {
         return false;
     }
@@ -24,6 +29,10 @@ bool Container::Remove(Drawable& child) {
 }
 
 void Container::Clear() {
+    if (isLoaded_) {
+        EnsureUpdateThread();
+    }
+
     hasPendingRemovals_ = true;
 
     for (auto& child : children_) {

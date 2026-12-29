@@ -4,6 +4,7 @@
 #include "panlid2/audio/ITrack.hh"
 #include "panlid2/audio/Sample.hh"
 #include "panlid2/resources/ResourceKeys.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include <SDL3/SDL_filesystem.h>
 #include <algorithm>
 #include <array>
@@ -132,6 +133,8 @@ AudioStore::AudioStore(bool silent) : impl_(std::make_unique<Impl>()) {
 AudioStore::~AudioStore() = default;
 
 AudioGroupKey AudioStore::CreateGroup(AudioGroupKey parent) {
+    EnsureUpdateThread();
+
     ma_sound_group* parentNode = impl_->FindGroup(parent);
     auto group = std::make_unique<ma_sound_group>();
     const ma_result result = ma_sound_group_init(&*impl_->Engine, 0, parentNode, group.get());
@@ -145,6 +148,8 @@ AudioGroupKey AudioStore::CreateGroup(AudioGroupKey parent) {
 }
 
 void AudioStore::SetGroupVolume(AudioGroupKey group, float volume) {
+    EnsureUpdateThread();
+
     volume = std::clamp(volume, 0.0F, 1.0F);
     ma_sound_group* node = impl_->FindGroup(group);
     if (node == nullptr) {
@@ -155,6 +160,8 @@ void AudioStore::SetGroupVolume(AudioGroupKey group, float volume) {
 }
 
 Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
+    EnsureUpdateThread();
+
     ma_sound_group* node = impl_->FindGroup(group);
     const auto cacheKey = std::make_pair(path, group);
 
@@ -181,6 +188,8 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
 }
 
 void AudioStore::PlaySample(SampleKey key, float volume) {
+    EnsureUpdateThread();
+
     if (!key || key.GetValue() > impl_->Samples.size()) {
         return;
     }
@@ -217,6 +226,8 @@ void AudioStore::PlaySample(SampleKey key, float volume) {
 }
 
 std::unique_ptr<ITrack> AudioStore::GetTrack(std::string path, AudioGroupKey group) {
+    EnsureUpdateThread();
+
     ma_sound_group* node = impl_->FindGroup(group);
     const std::filesystem::path p(path);
     const std::string fullPath = p.is_absolute() ? path : impl_->BasePath + path;
@@ -226,6 +237,8 @@ std::unique_ptr<ITrack> AudioStore::GetTrack(std::string path, AudioGroupKey gro
 }
 
 size_t AudioStore::GetVoiceCount(const std::string& path, AudioGroupKey group) const {
+    EnsureUpdateThread();
+
     const auto cached = impl_->SampleCache.find(std::make_pair(path, group));
 
     if (cached == impl_->SampleCache.end() || !cached->second) {

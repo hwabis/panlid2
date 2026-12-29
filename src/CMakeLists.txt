@@ -18,6 +18,7 @@ add_library(panlid2
   StbImpl.cc
   StopwatchClock.cc
   TextureStore.cc
+  ThreadSafety.cc
   ThrottledFrameClock.cc
   Track.cc
   UpdateThread.cc

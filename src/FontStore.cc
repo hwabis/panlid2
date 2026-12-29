@@ -4,6 +4,7 @@
 #include "panlid2/textures/text/FontMetrics.hh"
 #include "panlid2/textures/text/FontUsage.hh"
 #include "panlid2/textures/text/Glyph.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include <SDL3/SDL_filesystem.h>
 #include <array>
 #include <cstddef>
@@ -31,6 +32,8 @@ FontStore::FontStore(ITextureStore& textures) : textures_(&textures) {
 }
 
 Glyph FontStore::Get(const FontUsage& font, char c) {
+    EnsureUpdateThread();
+
     const BakedFont& baked = getOrBake(font);
     const auto uc = static_cast<unsigned char>(c);
     const int index =
@@ -38,7 +41,10 @@ Glyph FontStore::Get(const FontUsage& font, char c) {
     return baked.Glyphs[static_cast<size_t>(index)];
 }
 
-FontMetrics FontStore::GetMetrics(const FontUsage& font) { return getOrBake(font).Metrics; }
+FontMetrics FontStore::GetMetrics(const FontUsage& font) {
+    EnsureUpdateThread();
+    return getOrBake(font).Metrics;
+}
 
 const FontStore::BakedFont& FontStore::getOrBake(const FontUsage& font) {
     if (auto it = bakedCache_.find(font); it != bakedCache_.end()) {

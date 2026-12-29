@@ -3,6 +3,7 @@
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/resources/DependencyContainer.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include <concepts>
 #include <cstddef>
 #include <cstdio>
@@ -35,6 +36,10 @@ class Container : public Drawable {
     }
 
     template <std::derived_from<Drawable> T> T& Add(std::unique_ptr<T> child) {
+        if (isLoaded_) {
+            EnsureUpdateThread();
+        }
+
         if (child == nullptr) {
             throw std::runtime_error("Cannot add nullptr child to Container");
         }

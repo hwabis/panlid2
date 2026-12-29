@@ -1,5 +1,6 @@
 #include "panlid2/threading/Scheduler.hh"
 #include "panlid2/resources/ResourceKeys.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include "panlid2/timing/IClock.hh"
 #include <algorithm>
 #include <functional>
@@ -84,8 +85,9 @@ bool Scheduler::HasPendingTasks() const {
 }
 
 void Scheduler::Update(const IClock& clock) {
-    const Duration now = clock.GetTime();
+    EnsureUpdateThread();
 
+    const Duration now = clock.GetTime();
     {
         std::scoped_lock lock(mutex_);
 

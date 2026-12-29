@@ -3,6 +3,7 @@
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
 #include <exception>
@@ -68,6 +69,7 @@ void UpdateThread::ToggleThreadingMode() {
 }
 
 void UpdateThread::tick() {
+    UpdateThreadScope scope;
     clock_->ProcessFrame();
     game_->updateTree();
     auto& info = drawBuf_->GetForWrite();

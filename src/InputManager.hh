@@ -14,7 +14,6 @@
 
 namespace panlid2 {
 
-// todo add a ClickableContainer to test everything
 class InputManager : public Container {
   public:
     void EnqueueEvent(const RawInputEvent& e);

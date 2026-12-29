@@ -15,6 +15,7 @@
 #include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/textures/text/FontStore.hh"
+#include "panlid2/threading/ThreadSafety.hh"
 #include "panlid2/timing/IFrameBasedClock.hh"
 #include "panlid2/timing/ThrottledFrameClock.hh"
 #include <SDL3/SDL_error.h>
@@ -194,7 +195,10 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     game->YSizing = SizingMode::Relative;
     game->Size = {1.0F, 1.0F};
     inputRoot->Add(std::move(game));
-    inputRoot->loadTree(deps);
+    {
+        UpdateThreadScope scope;
+        inputRoot->loadTree(deps);
+    }
 
     updateClock_->ProcessFrame(); // prevent clock fps spike at start
     TripleBuffer<std::vector<DrawInfo>> drawBuf;

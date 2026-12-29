@@ -24,6 +24,7 @@ add_test_executable(panlid2-tests panlid2
   timing/ManualClockTests.cc
   timing/StopwatchClockTests.cc
   GameHostTests.cc
+  UpdateThreadListener.cc
 )
 
 include("${PROJECT_SOURCE_DIR}/cmake/copy_assets.cmake")
