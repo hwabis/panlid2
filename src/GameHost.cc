@@ -155,9 +155,8 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         throw std::runtime_error(std::format("Could not init SDL: {}", SDL_GetError()));
     }
 
-    SDL_WindowFlags windowMode = ToSdl(config_.WinMode);
+    SDL_WindowFlags windowMode = ToSdl(config_.WinMode) | SDL_WINDOW_HIDDEN;
 
-    // todo create window only when everything else ready so we don't have black window on startup
     SdlWindowHandle window{SDL_CreateWindow(config_.WindowTitle.c_str(), config_.Dimensions.x,
                                             config_.Dimensions.y, windowMode)};
     if (window == nullptr) {
@@ -217,6 +216,9 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     inputRoot->EnqueueEvent(RawWindowResize{
         .NewDimension = {w, h},
     });
+
+    updateThread.Tick();
+    SDL_ShowWindow(window);
 
     bool running = true;
 

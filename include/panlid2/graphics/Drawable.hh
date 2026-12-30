@@ -24,8 +24,6 @@ class Drawable : public Transformable {
   public:
     virtual ~Drawable() = default;
 
-    // todo if we do some invalidation thing for GetMatrix and GetScreenSpaceDrawQuad later,
-    // these need to be get/set
     glm::vec2 Position{};
     glm::vec2 Size{}; // Units (absolute size or parent-relative) depends on axes sizing types
     glm::vec2 Scale{1.0F, 1.0F};

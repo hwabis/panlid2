@@ -11,8 +11,6 @@
 
 namespace panlid2 {
 
-namespace {} // namespace
-
 // todo fall back to StopwatchClock when handle_ == nullptr
 Track::Track(std::unique_ptr<SoundHandle> handle) : handle_(std::move(handle)) {
     if (handle_ != nullptr) {
