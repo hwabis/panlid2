@@ -4,6 +4,8 @@
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/graphics/transforms/Easing.hh"
+#include "panlid2/graphics/transforms/Transformable.hh"
 #include "panlid2/input/InputEvents.hh"
 #include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/threading/Scheduler.hh"
@@ -19,7 +21,7 @@ namespace panlid2 {
 class Container;
 class InputManager;
 
-class Drawable {
+class Drawable : public Transformable {
   public:
     virtual ~Drawable() = default;
 

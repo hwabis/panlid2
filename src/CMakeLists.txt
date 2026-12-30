@@ -22,6 +22,8 @@ add_library(panlid2
   ThreadSafety.cc
   ThrottledFrameClock.cc
   Track.cc
+  Transformable.cc
+  TransformSequence.cc
   UpdateThread.cc
 )
 
