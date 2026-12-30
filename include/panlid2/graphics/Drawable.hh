@@ -4,7 +4,6 @@
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
-#include "panlid2/graphics/transforms/Easing.hh"
 #include "panlid2/graphics/transforms/Transformable.hh"
 #include "panlid2/input/InputEvents.hh"
 #include "panlid2/resources/DependencyContainer.hh"
