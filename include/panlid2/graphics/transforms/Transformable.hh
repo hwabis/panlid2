@@ -33,6 +33,13 @@ class Transformable {
         return seq;
     }
 
+    // Use to start a sequence with a Delay
+    TransformSequence Delay(Duration delay) {
+        TransformSequence seq{*this};
+        seq.Delay(delay);
+        return seq;
+    }
+
     void ClearTransforms();
     void FinishTransforms();
 

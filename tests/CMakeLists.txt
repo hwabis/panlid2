@@ -2,6 +2,7 @@ add_test_executable(panlid2-tests panlid2
   audio/AudioStoreTests.cc
   audio/TrackTests.cc
   graphics/transforms/EasingTests.cc
+  graphics/transforms/TransformableTests.cc
   graphics/ContainerTests.cc
   graphics/DrawableClockTests.cc
   graphics/DrawableHitTestTests.cc
