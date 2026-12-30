@@ -6,9 +6,19 @@
 
 namespace panlid2 {
 
-void Transformable::ClearTransforms() { transforms_.clear(); }
+void Transformable::ClearTransforms() {
+    if (RequiresUpdateThread()) {
+        EnsureUpdateThread();
+    }
+
+    transforms_.clear();
+}
 
 void Transformable::FinishTransforms() {
+    if (RequiresUpdateThread()) {
+        EnsureUpdateThread();
+    }
+
     for (auto& t : transforms_) {
         t.Apply(1.0);
     }
@@ -46,6 +56,10 @@ void Transformable::update(const IClock& clock) {
 }
 
 void Transformable::enqueueTransform(Transform transform) {
+    if (RequiresUpdateThread()) {
+        EnsureUpdateThread();
+    }
+
     // Cancel any existing transform targeting the same property at or after this one's start
     std::erase_if(transforms_, [&](const Transform& existing) {
         return existing.PropertyId == transform.PropertyId && existing.Delay >= transform.Delay;

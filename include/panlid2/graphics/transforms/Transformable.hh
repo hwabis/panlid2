@@ -43,6 +43,10 @@ class Transformable {
     void ClearTransforms();
     void FinishTransforms();
 
+  protected:
+    // Whether changing transforms must happen on the update thread
+    [[nodiscard]] virtual bool RequiresUpdateThread() const { return true; }
+
   private:
     friend class Drawable;
     friend class TransformSequence;

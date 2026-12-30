@@ -78,6 +78,8 @@ class Drawable : public Transformable {
                              glm::vec2 /*drawSize*/) const {}
     [[nodiscard]] virtual float GetAutoSizeOnAxis(int axis) const; // axis 0 = x, 1 = y
 
+    [[nodiscard]] bool RequiresUpdateThread() const override { return isLoaded_; }
+
   private:
     friend class Container;
     friend class InputManager;
