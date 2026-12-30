@@ -3,15 +3,15 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/Container.hh"
-#include "panlid2/graphics/DrawSizePreservingFillContainer.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
-#include "panlid2/graphics/Sprite.hh"
-#include "panlid2/graphics/SpriteText.hh"
+#include "panlid2/graphics/drawables/DrawSizePreservingFillContainer.hh"
+#include "panlid2/graphics/drawables/Sprite.hh"
+#include "panlid2/graphics/drawables/SpriteText.hh"
 #include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include <chrono>
-#include <panlid2/graphics/Box.hh>
+#include <panlid2/graphics/drawables/Box.hh>
 
 using namespace panlid2;
 

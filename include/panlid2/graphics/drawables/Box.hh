@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Sprite.hh"
+#include "panlid2/graphics/drawables/Sprite.hh"
 
 namespace panlid2 {
 

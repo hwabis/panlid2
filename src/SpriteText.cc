@@ -1,4 +1,4 @@
-#include "panlid2/graphics/SpriteText.hh"
+#include "panlid2/graphics/drawables/SpriteText.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include "panlid2/resources/DependencyContainer.hh"

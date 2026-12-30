@@ -1,4 +1,4 @@
-#include "panlid2/graphics/Sprite.hh"
+#include "panlid2/graphics/drawables/Sprite.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/GraphicsUtils.hh"
 #include <vector>

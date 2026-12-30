@@ -1,4 +1,4 @@
-#include "panlid2/graphics/DrawSizePreservingFillContainer.hh"
+#include "panlid2/graphics/drawables/DrawSizePreservingFillContainer.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/SizingMode.hh"
 #include <algorithm>

@@ -1,5 +1,6 @@
 add_library(panlid2
   AudioStore.cc
+  ClickableContainer.cc
   Container.cc
   Drawable.cc
   DrawSizePreservingFillContainer.cc

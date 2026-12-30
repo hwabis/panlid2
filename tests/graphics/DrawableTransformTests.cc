@@ -1,9 +1,9 @@
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
-#include "panlid2/graphics/Box.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/GraphicsUtils.hh"
+#include "panlid2/graphics/drawables/Box.hh"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
