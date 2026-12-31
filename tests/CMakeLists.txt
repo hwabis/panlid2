@@ -15,9 +15,11 @@ add_test_executable(panlid2-tests panlid2
   graphics/DrawTreeTests.cc
   graphics/SizingTests.cc
   input/ClickTests.cc
+  input/HostControlTests.cc
   input/HoverTests.cc
   input/MouseAndKeyTests.cc
   input/ResizeTests.cc
+  input/SdlInputMapTests.cc
   pipelines/PipelineStoreTests.cc
   resources/DependencyContainerTests.cc
   textures/TextureStoreTests.cc
