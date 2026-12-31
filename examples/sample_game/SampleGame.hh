@@ -1,23 +1,28 @@
 #pragma once
 
+#include "panlid2/audio/IAudioStore.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/graphics/drawables/ClickableContainer.hh"
 #include "panlid2/graphics/drawables/DrawSizePreservingFillContainer.hh"
 #include "panlid2/graphics/drawables/Sprite.hh"
 #include "panlid2/graphics/drawables/SpriteText.hh"
+#include "panlid2/graphics/transforms/Easing.hh"
 #include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include <chrono>
 #include <panlid2/graphics/drawables/Box.hh>
 
 using namespace panlid2;
+using namespace std::chrono_literals;
 
 class SampleGame : public Container {
   protected:
     void Load(const DependencyContainer& deps) override {
+
         Add<DrawSizePreservingFillContainer>([this, &deps](DrawSizePreservingFillContainer& d) {
             b_ = &d.Add<Box>([](Box& b) {
                 b.Position = {100, 100};
@@ -83,11 +88,26 @@ class SampleGame : public Container {
                 s.Size = {0.8, 100};
             });
 
-            d.Add<SpriteText>([](SpriteText& s) {
-                s.SetText("hi BYE 123 !? ...");
-                s.Anchor = Anchor::TopRight;
-                s.Origin = Anchor::TopRight;
-                s.Position = {-20, 20};
+            auto& audio = deps.Get<IAudioStore>();
+
+            d.Add<ClickableContainer>([&audio](ClickableContainer& button) {
+                button.Anchor = Anchor::TopRight;
+                button.Origin = Anchor::TopRight;
+                button.XSizing = SizingMode::Auto;
+                button.YSizing = SizingMode::Auto;
+                button.Position = {-20, 20};
+
+                auto* text = &button.Add<SpriteText>("hi BYE 123 !? ...");
+                const glm::vec2 home = button.Position;
+
+                button.Action = [&button, &audio, text, home]() {
+                    text->SetText(text->GetText() + "e");
+                    button.AddTransform(button.Position, home - glm::vec2{20, 20}, 1s, Easing::Out)
+                        .Then()
+                        .AddTransform(button.Position, home, 0.5s, Easing::Out);
+                    auto sample = audio.GetSample("assets/audio/Alarm02.wav");
+                    sample.Play();
+                };
             });
         });
     }

@@ -1,6 +1,9 @@
 add_test_executable(panlid2-tests panlid2
   audio/AudioStoreTests.cc
   audio/TrackTests.cc
+  graphics/drawables/ClickableContainerTests.cc
+  graphics/drawables/DrawSizePreservingFillContainerTests.cc
+  graphics/drawables/SpriteTextTests.cc
   graphics/transforms/EasingTests.cc
   graphics/transforms/TransformableTests.cc
   graphics/transforms/TransformableThreadSafetyTests.cc
@@ -10,9 +13,7 @@ add_test_executable(panlid2-tests panlid2
   graphics/DrawableTransformTests.cc
   graphics/DrawableSchedulerTests.cc
   graphics/DrawTreeTests.cc
-  graphics/DrawSizePreservingFillContainer.cc
   graphics/SizingTests.cc
-  graphics/SpriteTextTests.cc
   input/ClickTests.cc
   input/HoverTests.cc
   input/MouseAndKeyTests.cc

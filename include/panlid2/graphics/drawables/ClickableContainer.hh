@@ -12,6 +12,7 @@ class ClickableContainer : public Container {
     bool Enabled = true;
 
   protected:
+    bool OnMouseDown(const MouseButtonEvent& /*e*/) override;
     bool OnClick(const ClickEvent& /*e*/) override;
 };
 

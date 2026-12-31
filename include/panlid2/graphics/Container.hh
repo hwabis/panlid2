@@ -2,6 +2,7 @@
 
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/Drawable.hh"
+#include "panlid2/graphics/transforms/Transformable.hh"
 #include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/threading/ThreadSafety.hh"
 #include <concepts>
