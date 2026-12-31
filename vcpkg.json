@@ -4,6 +4,7 @@
   "dependencies": [
     "catch2",
     "glm",
+    "magic-enum",
     "miniaudio",
     {
       "name": "sdl3",
@@ -16,5 +17,11 @@
     "spdlog",
     "stb"
   ],
-  "builtin-baseline": "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  "builtin-baseline": "9e593bb18ea69cc5095e012465dcd675a822ed0d",
+  "overrides": [
+    {
+      "name": "magic-enum",
+      "version": "0.10.0"
+    }
+  ]
 }

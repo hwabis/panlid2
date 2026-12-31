@@ -47,6 +47,7 @@ endif()
 target_link_libraries(panlid2
   PUBLIC
   glm::glm
+  magic_enum::magic_enum
   spdlog::spdlog
   PRIVATE
   SDL3::SDL3

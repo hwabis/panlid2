@@ -225,19 +225,19 @@ namespace panlid2 {
     }
 }
 
-constexpr std::vector<KeyModifiers> ToModifiers(SDL_Keymod mod) {
-    std::vector<KeyModifiers> result;
+constexpr KeyModifiers ToModifiers(SDL_Keymod mod) noexcept {
+    KeyModifiers result = KeyModifiers::None;
     if ((mod & SDL_KMOD_CTRL) != 0) {
-        result.push_back(KeyModifiers::Ctrl);
+        result |= KeyModifiers::Ctrl;
     }
     if ((mod & SDL_KMOD_SHIFT) != 0) {
-        result.push_back(KeyModifiers::Shift);
+        result |= KeyModifiers::Shift;
     }
     if ((mod & SDL_KMOD_ALT) != 0) {
-        result.push_back(KeyModifiers::Alt);
+        result |= KeyModifiers::Alt;
     }
     if ((mod & SDL_KMOD_GUI) != 0) {
-        result.push_back(KeyModifiers::Super);
+        result |= KeyModifiers::Super;
     }
     return result;
 }

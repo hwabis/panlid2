@@ -4,8 +4,9 @@
 #include "panlid2/input/MouseButton.hh"
 #include <cstdint>
 #include <glm/vec2.hpp>
+#include <magic_enum/magic_enum.hpp>
+#include <magic_enum/magic_enum_bitwise.hpp>
 #include <variant>
-#include <vector>
 
 namespace panlid2 {
 
@@ -19,19 +20,20 @@ struct RawMouseButton {
     bool Down = false;
 };
 
-// todo flags-ify this
 enum class KeyModifiers : uint8_t {
-    Ctrl,
-    Alt,
-    Shift,
-    Super,
+    None = 0,
+    Ctrl = 1 << 0,
+    Alt = 1 << 1,
+    Shift = 1 << 2,
+    Super = 1 << 3,
 };
+MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(KeyModifiers);
 
 struct RawKey {
     KeyboardKey Key{};
     bool Down = false;
     bool Repeat = false;
-    std::vector<KeyModifiers> Modifiers{};
+    KeyModifiers Modifiers = KeyModifiers::None;
 };
 
 struct RawMouseLeave {};

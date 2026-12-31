@@ -143,14 +143,16 @@ void InputManager::handleMouseButton(const RawMouseButton& e) {
 
 void InputManager::handleKey(const RawKey& e) {
     // todo document these keybinds somewhere
-    if (e.Down && !e.Repeat && hostControl_ != nullptr && e.Key == KeyboardKey::F7 &&
-        std::ranges::find(e.Modifiers, KeyModifiers::Ctrl) != e.Modifiers.end()) {
-        if (std::ranges::find(e.Modifiers, KeyModifiers::Alt) != e.Modifiers.end()) {
+    if (e.Down && !e.Repeat && hostControl_ != nullptr && e.Key == KeyboardKey::F7) {
+        if (e.Modifiers == (KeyModifiers::Ctrl | KeyModifiers::Alt)) {
             hostControl_->RequestToggleThreading();
-        } else {
-            hostControl_->RequestCycleFrameLimit();
+            return;
         }
-        return;
+
+        if (e.Modifiers == KeyModifiers::Ctrl) {
+            hostControl_->RequestCycleFrameLimit();
+            return;
+        }
     }
 
     const KeyEvent event{

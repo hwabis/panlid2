@@ -30,6 +30,7 @@
 #include <SDL3/SDL_video.h>
 #include <exception>
 #include <format>
+#include <magic_enum/magic_enum.hpp>
 #include <memory>
 #include <spdlog/spdlog.h>
 #include <stdexcept>
@@ -252,12 +253,12 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         if (hostControl.ConsumeToggleThreading()) {
             updateThread.ToggleThreadingMode();
             spdlog::info("Threading mode cycled: {}",
-                         std::to_underlying(updateThread.GetThreadingMode()));
+                         magic_enum::enum_name(updateThread.GetThreadingMode()));
         }
         if (hostControl.ConsumeCycleFrameLimit()) {
             activeFrameLimit = renderer.SetFrameLimit(NextFrameLimit(activeFrameLimit));
             setNewClockHz(monitorRefreshRate, activeFrameLimit);
-            spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
+            spdlog::info("Frame limit cycled: {}", magic_enum::enum_name(activeFrameLimit));
         }
 
         renderer.Render(updateThread.ReadFrame());
