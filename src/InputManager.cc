@@ -3,6 +3,7 @@
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/input/InputEvents.hh"
+#include "panlid2/input/KeyboardKey.hh"
 #include <algorithm>
 #include <mutex>
 #include <optional>
@@ -49,7 +50,12 @@ void InputManager::Update() {
                               [this](const RawMouseButton& e) { handleMouseButton(e); },
                               [this](const RawKey& e) { handleKey(e); },
                               [this](const RawMouseLeave& e) { handleMouseLeave(e); },
-                              [this](const RawWindowResize& e) { handleWindowResize(e); }},
+                              [this](const RawWindowResize& e) { handleWindowResize(e); },
+                              [this](const RawQuit&) {
+                                  if (hostControl_) {
+                                      hostControl_->RequestQuit();
+                                  }
+                              }},
                    raw);
     }
 }
@@ -136,6 +142,17 @@ void InputManager::handleMouseButton(const RawMouseButton& e) {
 }
 
 void InputManager::handleKey(const RawKey& e) {
+    // todo document these keybinds somewhere
+    if (e.Down && !e.Repeat && hostControl_ != nullptr && e.Key == KeyboardKey::F7 &&
+        std::ranges::find(e.Modifiers, KeyModifiers::Ctrl) != e.Modifiers.end()) {
+        if (std::ranges::find(e.Modifiers, KeyModifiers::Alt) != e.Modifiers.end()) {
+            hostControl_->RequestToggleThreading();
+        } else {
+            hostControl_->RequestCycleFrameLimit();
+        }
+        return;
+    }
+
     const KeyEvent event{
         .Key = e.Key,
         .Repeat = e.Repeat,

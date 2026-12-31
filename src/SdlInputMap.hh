@@ -4,10 +4,12 @@
 #include "panlid2/input/KeyboardKey.hh"
 #include "panlid2/input/MouseButton.hh"
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <optional>
+#include <vector>
 
 namespace panlid2 {
 
@@ -223,6 +225,23 @@ namespace panlid2 {
     }
 }
 
+constexpr std::vector<KeyModifiers> ToModifiers(SDL_Keymod mod) {
+    std::vector<KeyModifiers> result;
+    if ((mod & SDL_KMOD_CTRL) != 0) {
+        result.push_back(KeyModifiers::Ctrl);
+    }
+    if ((mod & SDL_KMOD_SHIFT) != 0) {
+        result.push_back(KeyModifiers::Shift);
+    }
+    if ((mod & SDL_KMOD_ALT) != 0) {
+        result.push_back(KeyModifiers::Alt);
+    }
+    if ((mod & SDL_KMOD_GUI) != 0) {
+        result.push_back(KeyModifiers::Super);
+    }
+    return result;
+}
+
 [[nodiscard]] constexpr std::optional<MouseButton> ToMouseButton(Uint8 button) noexcept {
     switch (button) {
     case SDL_BUTTON_LEFT:
@@ -267,11 +286,15 @@ ToRawInputEvent(const SDL_Event& event, glm::vec2 coordScale = {1.0F, 1.0F}) noe
             .Key = *key,
             .Down = (event.type == SDL_EVENT_KEY_DOWN),
             .Repeat = event.key.repeat,
+            .Modifiers = ToModifiers(event.key.mod),
         };
     }
 
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         return RawMouseLeave{};
+
+    case SDL_EVENT_QUIT:
+        return RawQuit{};
 
     default:
         return std::nullopt;

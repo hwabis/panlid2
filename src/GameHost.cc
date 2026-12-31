@@ -1,5 +1,6 @@
 #include "panlid2/GameHost.hh"
 #include "AudioStore.hh"
+#include "HostControl.hh"
 #include "InputManager.hh"
 #include "RawInputEvents.hh"
 #include "Renderer.hh"
@@ -8,6 +9,7 @@
 #include "TripleBuffer.hh"
 #include "UpdateThread.hh"
 #include "panlid2/GameHostConfig.hh"
+#include "panlid2/IHostControl.hh"
 #include "panlid2/audio/IAudioStore.hh"
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
@@ -175,13 +177,16 @@ void GameHost::Run(std::unique_ptr<Container> game) {
 
     DependencyContainer deps;
     ITextureStore& textureStore = renderer.GetTextures();
+    // todo document this list so ppl know what's available
     deps.Cache<ITextureStore>(textureStore);
     FontStore fontStore{textureStore};
     deps.Cache<FontStore>(fontStore);
     AudioStore audioStore;
     deps.Cache<IAudioStore>(audioStore);
+    HostControl hostControl;
+    deps.Cache<IHostControl>(hostControl);
 
-    auto inputRoot = std::make_unique<InputManager>();
+    auto inputRoot = std::make_unique<InputManager>(&hostControl);
 
     int w = 0;
     int h = 0;
@@ -230,24 +235,6 @@ void GameHost::Run(std::unique_ptr<Container> game) {
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
-            // todo handle nothing here, pump all to update thread
-            if (event.type == SDL_EVENT_QUIT) {
-                running = false;
-                continue;
-            }
-            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-                if (event.key.scancode == SDL_SCANCODE_F2) {
-                    updateThread.ToggleThreadingMode();
-                    spdlog::info("Threading mode cycled");
-                    continue;
-                }
-                if (event.key.scancode == SDL_SCANCODE_F3) {
-                    activeFrameLimit = renderer.SetFrameLimit(NextFrameLimit(activeFrameLimit));
-                    setNewClockHz(monitorRefreshRate, activeFrameLimit);
-                    spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
-                    continue;
-                }
-            }
             if (auto raw = ToRawInputEvent(event, coordScale)) {
                 inputRoot->EnqueueEvent(*raw);
             }
@@ -258,6 +245,21 @@ void GameHost::Run(std::unique_ptr<Container> game) {
         }
 
         updateThread.Tick();
+
+        if (hostControl.ConsumeQuit()) {
+            running = false;
+        }
+        if (hostControl.ConsumeToggleThreading()) {
+            updateThread.ToggleThreadingMode();
+            spdlog::info("Threading mode cycled: {}",
+                         std::to_underlying(updateThread.GetThreadingMode()));
+        }
+        if (hostControl.ConsumeCycleFrameLimit()) {
+            activeFrameLimit = renderer.SetFrameLimit(NextFrameLimit(activeFrameLimit));
+            setNewClockHz(monitorRefreshRate, activeFrameLimit);
+            spdlog::info("Frame limit cycled: {}", std::to_underlying(activeFrameLimit));
+        }
+
         renderer.Render(updateThread.ReadFrame());
     }
 }

@@ -22,6 +22,7 @@ class UpdateThread {
     void Tick();
     [[nodiscard]] const std::vector<DrawInfo>& ReadFrame();
 
+    [[nodiscard]] ThreadingMode GetThreadingMode() const { return mode_; }
     void SetThreadingMode(ThreadingMode mode);
     void ToggleThreadingMode();
 
