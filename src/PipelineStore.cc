@@ -21,15 +21,25 @@ namespace {
 
 SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
                               bool isVert /*else is frag*/) {
+    Uint32 numSamplers = 0;
+    if (!isVert && description.UsesFragTexture) {
+        numSamplers = 1;
+    }
+
+    // ViewUniforms at slot 0 for vert
+    Uint32 numUniformBuffers = 1U;
+    if (!isVert && !description.UsesFragUniforms) {
+        numUniformBuffers = 0U;
+    }
+
     SDL_GPUShaderCreateInfo shaderInfo{
         .code_size = description.ShaderBytecode.size(),
         .code = description.ShaderBytecode.data(),
         .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
-        .num_samplers = isVert ? 0U : description.NumFragSamplers,
-        // ViewUniforms at slot 0 for vert
-        .num_uniform_buffers = isVert ? 1U : description.NumFragUniformBuffers,
+        .num_samplers = numSamplers,
+        .num_uniform_buffers = numUniformBuffers,
     };
 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};

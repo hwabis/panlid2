@@ -13,8 +13,10 @@ struct PipelineDescription {
     std::span<const uint8_t> ShaderBytecode;
     std::string VertFuncName = "VertMain";
     std::string FragFuncName = "FragMain";
-    uint32_t NumFragSamplers = 1;
-    uint32_t NumFragUniformBuffers = 0;
+    // When true, the fragment shader samples DrawInfo::TexKey at [[vk::binding(0, 2)]]
+    bool UsesFragTexture = true;
+    // When true, the fragment shader reads DrawInfo::FragUniforms at [[vk::binding(0, 3)]]
+    bool UsesFragUniforms = false;
 };
 
 } // namespace panlid2

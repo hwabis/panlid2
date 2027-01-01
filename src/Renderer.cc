@@ -4,7 +4,6 @@
 #include "ViewUniforms.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
-#include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/Vertex.hh"
 #include "panlid2/resources/ResourceKeys.hh"
 #include <SDL3/SDL_error.h>
@@ -13,6 +12,7 @@
 #include <SDL3/SDL_video.h>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <format>
@@ -36,6 +36,14 @@ struct DrawInstructions {
     TextureKey TexKey;
     size_t FirstIndex{};
     int NumVertices{};
+    std::array<std::byte, 64> FragUniforms{};
+    uint8_t FragUniformSize = 0;
+
+    [[nodiscard]] bool CanMergeWith(const DrawInfo& info) const {
+        return PipeKey == info.PipeKey && TexKey == info.TexKey &&
+               FragUniformSize == info.FragUniformSize &&
+               std::memcmp(FragUniforms.data(), info.FragUniforms.data(), FragUniformSize) == 0;
+    }
 };
 
 struct VerticesToDraw {
@@ -70,13 +78,14 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
             });
         }
 
-        if (ret.Draws.empty() || ret.Draws.back().PipeKey != info.PipeKey ||
-            ret.Draws.back().TexKey != info.TexKey) {
+        if (ret.Draws.empty() || !ret.Draws.back().CanMergeWith(info)) {
             ret.Draws.push_back({
                 .PipeKey = info.PipeKey,
                 .TexKey = info.TexKey,
                 .FirstIndex = firstIndex,
                 .NumVertices = 0,
+                .FragUniforms = info.FragUniforms,
+                .FragUniformSize = info.FragUniformSize,
             });
         }
         ret.Draws.back().NumVertices += kVerticesPerDrawInfo;
@@ -234,6 +243,25 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
             .sampler = defaultSampler_,
         };
         SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
+
+        const bool expectsUniforms = pipeline->Desc.UsesFragUniforms;
+        const bool hasUniforms = draw.FragUniformSize > 0;
+
+        if (expectsUniforms != hasUniforms) {
+            static std::once_flag logged;
+            std::call_once(logged, [&] {
+                spdlog::error("Pipeline '{}' {} fragment uniforms, but draw provided {} bytes",
+                              pipeline->Desc.Name,
+                              pipeline->Desc.UsesFragUniforms ? "expects" : "does not expect",
+                              draw.FragUniformSize);
+            });
+            continue;
+        }
+
+        if (hasUniforms) {
+            SDL_PushGPUFragmentUniformData(commandBuffer, 0, draw.FragUniforms.data(),
+                                           draw.FragUniformSize);
+        }
 
         SDL_DrawGPUPrimitives(renderPass, draw.NumVertices, 1, draw.FirstIndex, 0);
     }
