@@ -10,6 +10,9 @@ namespace panlid2 {
 class Sprite : public Drawable {
   public:
     Texture Tex{};
+    float CornerRadius = 0.0F;
+    float BorderWidth = 0.0F;
+    glm::vec4 BorderColor{0.0F, 0.0F, 0.0F, 0.0F};
 
   protected:
     void AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,

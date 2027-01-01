@@ -2,6 +2,7 @@
 #include "SdlHandles.hh"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
+#include "panlid2/pipelines/RoundedBoxPipeline.hh"
 #include "panlid2/pipelines/Vertex.hh"
 #include "panlid2/resources/ResourceKeys.hh"
 #include <SDL3/SDL_error.h>
@@ -87,7 +88,10 @@ std::vector<SDL_GPUVertexAttribute> ToSdl(std::span<const VertexAttribute> attri
 
 PipelineStore::PipelineStore(SDL_GPUDevice* device, SDL_GPUTextureFormat defaultColorFormat)
     : device_(device), defaultColorFormat_(defaultColorFormat) {
-    Get(GetPassthroughPipeline());
+    if (Get(GetPassthroughPipeline()) != GetPassthroughKey() ||
+        Get(GetRoundedBoxPipeline()) != GetRoundedBoxKey()) {
+        throw std::logic_error("Built-in pipeline keys did not match expected indices");
+    }
 }
 
 PipelineKey PipelineStore::Get(const PipelineDescription& description) {

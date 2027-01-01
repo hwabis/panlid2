@@ -27,8 +27,9 @@ struct DrawInfo {
     PipelineKey PipeKey{};
     TextureKey TexKey{};
 
-    std::array<std::byte, kMaxFragUniformSize> FragUniforms{};
+    alignas(16) std::array<std::byte, kMaxFragUniformSize> FragUniforms{};
     uint8_t FragUniformSize = 0;
+    // Ensure the value is std140 aligned!!
     template <typename T>
         requires std::is_trivially_copyable_v<T>
     void SetFragUniforms(const T& value) {

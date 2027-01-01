@@ -28,7 +28,9 @@ class PipelineStore : public IPipelineStore {
 
     PipelineKey Get(const PipelineDescription& description) override;
     void BuildPendingPipelines();
-    // Key 0 provides a default passthrough pipeline
+
+    static constexpr PipelineKey GetPassthroughKey() { return PipelineKey{0}; }
+    static constexpr PipelineKey GetRoundedBoxKey() { return PipelineKey{1}; }
     [[nodiscard]] const GpuPipeline* Resolve(PipelineKey key) const;
 
   private:
