@@ -2,6 +2,7 @@
 #include "SdlHandles.hh"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
+#include "panlid2/pipelines/Vertex.hh"
 #include "panlid2/resources/ResourceKeys.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
@@ -9,6 +10,7 @@
 #include <cstdio>
 #include <format>
 #include <mutex>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -25,10 +27,9 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
         .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
-        // todo these counts are currently hardcoded
-        .num_samplers = static_cast<Uint32>(isVert ? 0 : 1),
+        .num_samplers = isVert ? 0U : description.NumFragSamplers,
         // ViewUniforms at slot 0 for vert
-        .num_uniform_buffers = static_cast<Uint32>(isVert ? 1 : 0),
+        .num_uniform_buffers = isVert ? 1U : description.NumFragUniformBuffers,
     };
 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
@@ -41,7 +42,7 @@ SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& 
     return shader;
 }
 
-std::vector<SDL_GPUVertexAttribute> ToSdl(const std::vector<VertexAttribute>& attributes) {
+std::vector<SDL_GPUVertexAttribute> ToSdl(std::span<const VertexAttribute> attributes) {
     std::vector<SDL_GPUVertexAttribute> ret;
 
     for (const auto& a : attributes) {
@@ -126,11 +127,11 @@ void PipelineStore::BuildPendingPipelines() {
                 },
         };
         SDL_GPUVertexBufferDescription bufferDesc{
-            .pitch = static_cast<Uint32>(description.SizeofVertex),
+            .pitch = static_cast<Uint32>(sizeof(Vertex)),
             .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
         };
 
-        auto attrs = ToSdl(description.VertexAttributes);
+        auto attrs = ToSdl(Vertex::GetAttributes());
 
         SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{
             .vertex_shader = vert,
@@ -139,7 +140,7 @@ void PipelineStore::BuildPendingPipelines() {
                 .vertex_buffer_descriptions = &bufferDesc,
                 .num_vertex_buffers = 1,
                 .vertex_attributes = attrs.data(),
-                .num_vertex_attributes = static_cast<Uint32>(description.VertexAttributes.size()),
+                .num_vertex_attributes = static_cast<Uint32>(Vertex::GetAttributes().size()),
             },
             .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
             .target_info{

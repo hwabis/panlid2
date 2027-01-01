@@ -9,7 +9,6 @@
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_stdinc.h>
 #include <optional>
-#include <vector>
 
 namespace panlid2 {
 

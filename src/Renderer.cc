@@ -5,6 +5,7 @@
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
+#include "panlid2/pipelines/Vertex.hh"
 #include "panlid2/resources/ResourceKeys.hh"
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
@@ -38,8 +39,7 @@ struct DrawInstructions {
 };
 
 struct VerticesToDraw {
-    // todo ... how do we do like vector<sizeof(generic vertex)>
-    std::unordered_map<PipelineKey, std::vector<PassthroughVertex>> Vertices;
+    std::unordered_map<PipelineKey, std::vector<Vertex>> Vertices;
     std::vector<DrawInstructions> Draws;
 };
 
