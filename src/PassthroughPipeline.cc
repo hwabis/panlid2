@@ -6,7 +6,7 @@ namespace panlid2 {
 
 PipelineDescription GetPassthroughPipeline() {
     return {
-        .ShaderBytecode = Passthrough_spv,
+        .FragShaderBytecode = Passthrough_spv,
     };
 }
 

@@ -18,9 +18,10 @@ class Sprite : public Drawable {
     glm::vec4 BorderColor{0.0F, 0.0F, 0.0F, 0.0F};
 
   protected:
-    // note: anybody inheriting Sprite and override this has to do Sprite::Load.
-    // todo make sprite override LoadInternal or something
-    void Load(const DependencyContainer& deps) override;
+    void Load(const DependencyContainer& deps) final;
+    virtual void OnLoad(const DependencyContainer& /*deps*/) {}
+    virtual void PopulateDrawInfo(DrawInfo& /*info*/) const {}
+
     void AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
                      glm::vec2 drawSize) const override;
     [[nodiscard]] float GetAutoSizeOnAxis(int axis) const override;

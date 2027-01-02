@@ -10,8 +10,8 @@
 namespace panlid2 {
 
 void Sprite::Load(const DependencyContainer& deps) {
-    auto& pipelines = deps.Get<IPipelineStore>();
-    roundedBoxKey_ = pipelines.GetRoundedBoxKey();
+    roundedBoxKey_ = deps.Get<IPipelineStore>().GetRoundedBoxKey();
+    OnLoad(deps);
 }
 
 void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
@@ -48,6 +48,7 @@ void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
         });
     }
 
+    PopulateDrawInfo(info);
     total.push_back(info);
 }
 

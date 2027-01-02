@@ -240,15 +240,18 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
         };
         SDL_PushGPUVertexUniformData(commandBuffer, 0, &viewUniforms, sizeof(viewUniforms));
 
-        const auto* tex = textures_.Resolve(draw.TexKey);
-        if (tex == nullptr) {
-            continue;
+        if (pipeline->Desc.UsesFragTexture) {
+            const auto* tex = textures_.Resolve(draw.TexKey);
+            if (tex == nullptr) {
+                continue;
+            }
+
+            SDL_GPUTextureSamplerBinding binding{
+                .texture = tex->Handle,
+                .sampler = defaultSampler_,
+            };
+            SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
         }
-        SDL_GPUTextureSamplerBinding binding{
-            .texture = tex->Handle,
-            .sampler = defaultSampler_,
-        };
-        SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
 
         const bool expectsUniforms = pipeline->Desc.UsesFragUniforms;
         const bool hasUniforms = draw.FragUniformSize > 0;

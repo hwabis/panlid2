@@ -7,7 +7,7 @@ namespace panlid2 {
 PipelineDescription GetRoundedBoxPipeline() {
     return {
         .Name = "RoundedBox",
-        .ShaderBytecode = RoundedBox_spv,
+        .FragShaderBytecode = RoundedBox_spv,
         .UsesFragTexture = true,
         .UsesFragUniforms = true,
     };

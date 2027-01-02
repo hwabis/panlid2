@@ -1,7 +1,10 @@
 find_program(SLANGC_EXE slangc REQUIRED)
 
+set(PANLID2_SHADER_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/../include/panlid2/shaders" CACHE INTERNAL "")
+set(PANLID2_BIN_TO_HEADER_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/bin_to_header.cmake" CACHE INTERNAL "")
+
 function(panlid_embed_shaders target)
-  file(GLOB SHADER_DEPS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/assets/shaders/*.slang")
+  file(GLOB PANLID2_SHADER_DEPS CONFIGURE_DEPENDS "${PANLID2_SHADER_INCLUDE_DIR}/*.slang")
   set(GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated_shaders")
   set(GENERATED_HEADERS "")
 
@@ -13,10 +16,10 @@ function(panlid_embed_shaders target)
     add_custom_command(
       OUTPUT "${HDR}"
       COMMAND ${CMAKE_COMMAND} -E make_directory "${GEN_DIR}"
-      COMMAND "${SLANGC_EXE}" "${SRC}" -target spirv -o "${SPV}" -I "${PROJECT_SOURCE_DIR}/assets/shaders" -profile spirv_1_3
+      COMMAND "${SLANGC_EXE}" "${SRC}" -target spirv -o "${SPV}" -I "${PANLID2_SHADER_INCLUDE_DIR}" -profile spirv_1_3
       COMMAND ${CMAKE_COMMAND} -DINPUT=${SPV} -DOUTPUT=${HDR} -DVAR_NAME=${NAME}_spv
-      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/bin_to_header.cmake"
-      DEPENDS "${SRC}" ${SHADER_DEPS} VERBATIM
+      -P "${PANLID2_BIN_TO_HEADER_SCRIPT}"
+      DEPENDS "${SRC}" ${PANLID2_SHADER_DEPS} VERBATIM
     )
     list(APPEND GENERATED_HEADERS "${HDR}")
   endforeach()

@@ -1,5 +1,6 @@
 #include "PipelineStore.hh"
 #include "SdlHandles.hh"
+#include "Vertex.spv.h"
 #include "panlid2/pipelines/PassthroughPipeline.hh"
 #include "panlid2/pipelines/PipelineDescription.hh"
 #include "panlid2/pipelines/RoundedBoxPipeline.hh"
@@ -20,37 +21,40 @@ namespace panlid2 {
 
 namespace {
 
-SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, const PipelineDescription& description,
-                              bool isVert /*else is frag*/) {
-    Uint32 numSamplers = 0;
-    if (!isVert && description.UsesFragTexture) {
-        numSamplers = 1;
-    }
-
-    // ViewUniforms at slot 0 for vert
-    Uint32 numUniformBuffers = 1U;
-    if (!isVert && !description.UsesFragUniforms) {
-        numUniformBuffers = 0U;
-    }
-
+SdlGpuShaderHandle LoadShader(SDL_GPUDevice* device, std::span<const uint8_t> bytecode,
+                              const char* entrypoint, SDL_GPUShaderStage stage, Uint32 numSamplers,
+                              Uint32 numUniformBuffers) {
     SDL_GPUShaderCreateInfo shaderInfo{
-        .code_size = description.ShaderBytecode.size(),
-        .code = description.ShaderBytecode.data(),
-        .entrypoint = isVert ? description.VertFuncName.c_str() : description.FragFuncName.c_str(),
+        .code_size = bytecode.size(),
+        .code = bytecode.data(),
+        .entrypoint = entrypoint,
         .format = SDL_GPU_SHADERFORMAT_SPIRV,
-        .stage = isVert ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT,
+        .stage = stage,
         .num_samplers = numSamplers,
         .num_uniform_buffers = numUniformBuffers,
     };
 
     SdlGpuShaderHandle shader{device, SDL_CreateGPUShader(device, &shaderInfo)};
-
     if (shader == nullptr) {
-        throw std::runtime_error(std::format("Failed to load {} shader file: {}",
-                                             isVert ? "Vert" : "Frag", SDL_GetError()));
+        throw std::runtime_error(std::format(
+            "Failed to load {} shader: {}",
+            stage == SDL_GPU_SHADERSTAGE_VERTEX ? "vertex" : "fragment", SDL_GetError()));
     }
 
     return shader;
+}
+
+SdlGpuShaderHandle LoadVertexShader(SDL_GPUDevice* device) {
+    // ViewUniforms bound at slot 0
+    return LoadShader(device, Vertex_spv, "VertMain", SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
+}
+
+SdlGpuShaderHandle LoadFragmentShader(SDL_GPUDevice* device,
+                                      const PipelineDescription& description) {
+    const Uint32 numSamplers = description.UsesFragTexture ? 1U : 0U;
+    const Uint32 numUniformBuffers = description.UsesFragUniforms ? 1U : 0U;
+    return LoadShader(device, description.FragShaderBytecode, description.FragFuncName.c_str(),
+                      SDL_GPU_SHADERSTAGE_FRAGMENT, numSamplers, numUniformBuffers);
 }
 
 std::vector<SDL_GPUVertexAttribute> ToSdl(std::span<const VertexAttribute> attributes) {
@@ -121,8 +125,8 @@ void PipelineStore::BuildPendingPipelines() {
     }
 
     for (const auto& description : pending) {
-        SdlGpuShaderHandle vert = LoadShader(device_, description, true);
-        SdlGpuShaderHandle frag = LoadShader(device_, description, false);
+        SdlGpuShaderHandle vert = LoadVertexShader(device_);
+        SdlGpuShaderHandle frag = LoadFragmentShader(device_, description);
 
         SDL_GPUColorTargetDescription colorTarget{
             .format = defaultColorFormat_,
