@@ -108,7 +108,7 @@ TEST_CASE("A missing font does not throw and gives magenta boxes with real sizes
     REQUIRE_NOTHROW(fonts.Get(missing, 'A'));
 
     const Glyph a = fonts.Get(missing, 'A');
-    CHECK(a.Tex.Key.GetValue() > 1); // its own magenta texture
+    CHECK(a.Tex.Key->GetValue() > 1); // its own magenta texture
     CHECK(a.Tex.PixelSize.x > 0);
     CHECK(a.Tex.PixelSize.y > 0);
     CHECK(a.Advance > 0.0F);

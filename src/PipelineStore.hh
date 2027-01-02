@@ -29,8 +29,8 @@ class PipelineStore : public IPipelineStore {
     PipelineKey Get(const PipelineDescription& description) override;
     void BuildPendingPipelines();
 
-    static constexpr PipelineKey GetPassthroughKey() { return PipelineKey{0}; }
-    static constexpr PipelineKey GetRoundedBoxKey() { return PipelineKey{1}; }
+    [[nodiscard]] PipelineKey GetPassthroughKey() const { return passthroughKey_; }
+    [[nodiscard]] PipelineKey GetRoundedBoxKey() const override { return roundedBoxKey_; }
     [[nodiscard]] const GpuPipeline* Resolve(PipelineKey key) const;
 
   private:
@@ -43,6 +43,9 @@ class PipelineStore : public IPipelineStore {
     std::mutex descriptionsMut_;
 
     std::vector<GpuPipeline> built_; // index = key
+
+    PipelineKey passthroughKey_;
+    PipelineKey roundedBoxKey_;
 };
 
 } // namespace panlid2

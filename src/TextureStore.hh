@@ -27,8 +27,9 @@ class TextureStore : public ITextureStore {
     Texture Create(std::span<const uint8_t> rgbaPixels, glm::ivec2 size) override;
 
     void UploadPendingTextures();
-    // Key 0 provides a 1x1 white texture
-    // Key 1 provides a 1x1 magenta texture
+
+    [[nodiscard]] TextureKey GetWhiteKey() const { return *defaultWhite_.Key; }
+    [[nodiscard]] TextureKey GetMagentaKey() const { return *defaultMagenta_.Key; }
     [[nodiscard]] const GpuTexture* Resolve(TextureKey key) const;
 
   private:
@@ -42,6 +43,7 @@ class TextureStore : public ITextureStore {
     size_t nextKey_ = 0;
     std::vector<GpuTexture> uploaded_; // index = key
 
+    Texture defaultWhite_;
     Texture defaultMagenta_;
 
     std::string basePath_;

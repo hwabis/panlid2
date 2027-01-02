@@ -5,6 +5,7 @@
 #include "TextureStore.hh"
 #include "panlid2/GameHostConfig.hh"
 #include "panlid2/graphics/DrawInfo.hh"
+#include "panlid2/pipelines/IPipelineStore.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>
@@ -19,6 +20,7 @@ class Renderer {
 
     void Render(std::span<const DrawInfo> drawInfo);
     [[nodiscard]] ITextureStore& GetTextures() { return textures_; }
+    [[nodiscard]] IPipelineStore& GetPipelines() { return pipelines_; }
 
     [[nodiscard]] FrameLimit SetFrameLimit(FrameLimit limit);
 

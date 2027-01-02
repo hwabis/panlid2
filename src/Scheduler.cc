@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <utility>
 
 namespace panlid2 {
@@ -46,10 +47,6 @@ ScheduledTaskKey Scheduler::AddRepeated(std::function<void()> fn, Duration inter
 }
 
 bool Scheduler::Cancel(ScheduledTaskKey key) {
-    if (!key) {
-        return false;
-    }
-
     std::scoped_lock lock(mutex_);
 
     if (const auto it = std::ranges::find(pending_, key, &ScheduledTask::Key);
@@ -101,7 +98,7 @@ void Scheduler::update(const IClock& clock) {
     }
 
     while (true) {
-        ScheduledTask nextTask;
+        std::optional<ScheduledTask> nextTask;
 
         {
             std::scoped_lock lock(mutex_);
@@ -113,16 +110,16 @@ void Scheduler::update(const IClock& clock) {
             nextTask = std::move(tasks_.back());
             tasks_.pop_back();
 
-            runningTaskKey_ = nextTask.Key;
+            runningTaskKey_ = nextTask->Key;
             runningTaskCancelled_ = false;
         }
 
-        if (nextTask.Fn) {
+        if (nextTask->Fn) {
             try {
-                nextTask.Fn();
+                nextTask->Fn();
             } catch (...) {
                 std::scoped_lock lock(mutex_);
-                runningTaskKey_ = ScheduledTaskKey{};
+                runningTaskKey_ = std::nullopt;
                 runningTaskCancelled_ = false;
                 throw;
             }
@@ -132,23 +129,23 @@ void Scheduler::update(const IClock& clock) {
             std::scoped_lock lock(mutex_);
 
             const bool wasCancelled = runningTaskCancelled_;
-            runningTaskKey_ = ScheduledTaskKey{};
+            runningTaskKey_ = std::nullopt;
             runningTaskCancelled_ = false;
 
-            if (nextTask.RepeatInterval.has_value() && !wasCancelled) {
-                nextTask.Delay = *nextTask.RepeatInterval;
+            if (nextTask->RepeatInterval.has_value() && !wasCancelled) {
+                nextTask->Delay = *nextTask->RepeatInterval;
 
-                if (nextTask.Delay <= Duration{0.0}) {
-                    pending_.push_back(std::move(nextTask));
+                if (nextTask->Delay <= Duration{0.0}) {
+                    pending_.push_back(std::move(*nextTask));
                 } else {
-                    nextTask.ExecutionTime += *nextTask.RepeatInterval;
+                    nextTask->ExecutionTime += *nextTask->RepeatInterval;
 
                     // Don't make repeated task fire immediately
-                    if (nextTask.ExecutionTime <= now) {
-                        nextTask.ExecutionTime = now + *nextTask.RepeatInterval;
+                    if (nextTask->ExecutionTime <= now) {
+                        nextTask->ExecutionTime = now + *nextTask->RepeatInterval;
                     }
 
-                    tasks_.push_back(std::move(nextTask));
+                    tasks_.push_back(std::move(*nextTask));
                     std::ranges::push_heap(tasks_, kEarlierFirst);
                 }
             }

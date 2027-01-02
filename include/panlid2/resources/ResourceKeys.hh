@@ -14,10 +14,7 @@ class Scheduler;
 
 template <typename Tag, typename T = size_t> class StrongKey {
   public:
-    StrongKey() = default;
-
     [[nodiscard]] constexpr T GetValue() const noexcept { return key_; }
-    [[nodiscard]] constexpr explicit operator bool() const noexcept { return key_ != 0; }
     constexpr std::strong_ordering operator<=>(const StrongKey&) const = default;
 
   private:

@@ -32,7 +32,7 @@ class Scheduler {
     void update(const IClock& clock);
 
     struct ScheduledTask {
-        ScheduledTaskKey Key{};
+        ScheduledTaskKey Key;
         std::function<void()> Fn;
         Duration Delay{0.0};
         Duration ExecutionTime{0.0}; // current time + delay
@@ -49,8 +49,8 @@ class Scheduler {
     mutable std::mutex mutex_;
     std::vector<ScheduledTask> pending_;
     std::vector<ScheduledTask> tasks_;
-    ScheduledTaskKey nextKey_{1};
-    ScheduledTaskKey runningTaskKey_{};
+    ScheduledTaskKey nextKey_{0};
+    std::optional<ScheduledTaskKey> runningTaskKey_;
     bool runningTaskCancelled_ = false;
 };
 

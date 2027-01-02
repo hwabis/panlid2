@@ -1,11 +1,19 @@
 #include "panlid2/graphics/drawables/Sprite.hh"
-#include "PipelineStore.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/GraphicsUtils.hh"
+#include "panlid2/pipelines/IPipelineStore.hh"
 #include "panlid2/pipelines/RoundedBoxPipeline.hh"
+#include "panlid2/resources/DependencyContainer.hh"
+#include <stdexcept>
 #include <vector>
 
 namespace panlid2 {
+
+void Sprite::Load(const DependencyContainer& deps) {
+    if (const auto* pipelines = deps.TryGet<IPipelineStore>()) {
+        roundedBoxKey_ = pipelines->GetRoundedBoxKey();
+    }
+}
 
 void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
                          glm::vec2 drawSize) const {
@@ -25,7 +33,12 @@ void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
     };
 
     if (CornerRadius > 0.0F || BorderWidth > 0.0F) {
-        info.PipeKey = PipelineStore::GetRoundedBoxKey();
+        if (!roundedBoxKey_.has_value()) {
+            throw std::runtime_error(
+                "Sprite with CornerRadius or BorderWidth was drawn before Load()");
+        }
+
+        info.CustomPipelineKey = roundedBoxKey_;
         info.SetFragUniforms(RoundedUniforms{
             .BorderColor = BorderColor,
             .UvOrigin = info.Uv[0],

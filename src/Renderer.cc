@@ -39,8 +39,9 @@ struct DrawInstructions {
     std::array<std::byte, 64> FragUniforms{};
     uint8_t FragUniformSize = 0;
 
-    [[nodiscard]] bool CanMergeWith(const DrawInfo& info) const {
-        return PipeKey == info.PipeKey && TexKey == info.TexKey &&
+    [[nodiscard]] bool CanMergeWith(PipelineKey pipelineKey, TextureKey textureKey,
+                                    const DrawInfo& info) const {
+        return PipeKey == pipelineKey && TexKey == textureKey &&
                FragUniformSize == info.FragUniformSize &&
                std::memcmp(FragUniforms.data(), info.FragUniforms.data(), FragUniformSize) == 0;
     }
@@ -51,11 +52,15 @@ struct VerticesToDraw {
     std::vector<DrawInstructions> Draws;
 };
 
-VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
+VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo, PipelineKey defaultPipelineKey,
+                                 TextureKey defaultTextureKey) {
     VerticesToDraw ret;
 
     for (const auto& info : drawInfo) {
-        auto& vertices = ret.Vertices[info.PipeKey];
+        const PipelineKey pipeKey = info.CustomPipelineKey.value_or(defaultPipelineKey);
+        const TextureKey texKey = info.TexKey.value_or(defaultTextureKey);
+
+        auto& vertices = ret.Vertices[pipeKey];
 
         // todo knowing about PipelineStore::kMaxVertexBufferSize is a little awkward
         if ((vertices.size() + kVerticesPerDrawInfo) * sizeof(vertices[0]) >
@@ -78,10 +83,10 @@ VerticesToDraw GetVerticesToDraw(std::span<const DrawInfo> drawInfo) {
             });
         }
 
-        if (ret.Draws.empty() || !ret.Draws.back().CanMergeWith(info)) {
+        if (ret.Draws.empty() || !ret.Draws.back().CanMergeWith(pipeKey, texKey, info)) {
             ret.Draws.push_back({
-                .PipeKey = info.PipeKey,
-                .TexKey = info.TexKey,
+                .PipeKey = pipeKey,
+                .TexKey = texKey,
                 .FirstIndex = firstIndex,
                 .NumVertices = 0,
                 .FragUniforms = info.FragUniforms,
@@ -164,7 +169,8 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
     pipelines_.BuildPendingPipelines();
     textures_.UploadPendingTextures();
 
-    auto toDraw = GetVerticesToDraw(drawInfo);
+    auto toDraw =
+        GetVerticesToDraw(drawInfo, pipelines_.GetPassthroughKey(), textures_.GetWhiteKey());
 
     SDL_GPUCommandBuffer* copyCommandBuffer = SDL_AcquireGPUCommandBuffer(device_);
     auto* copyPass = SDL_BeginGPUCopyPass(copyCommandBuffer);
@@ -176,7 +182,7 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
             std::call_once(logged, [&] {
                 spdlog::error("Tried to get an unloaded pipeline (key {})", pipelineKey.GetValue());
             });
-            pipeline = pipelines_.Resolve(PipelineKey{});
+            pipeline = pipelines_.Resolve(pipelines_.GetPassthroughKey());
         }
 
         const auto byteCount = static_cast<Uint32>(vertices.size() * sizeof(vertices[0]));
@@ -216,7 +222,7 @@ void Renderer::Render(std::span<const DrawInfo> drawInfo) {
                 spdlog::error("Tried to get an unloaded pipeline (key {})",
                               draw.PipeKey.GetValue());
             });
-            pipeline = pipelines_.Resolve(PipelineKey{});
+            pipeline = pipelines_.Resolve(pipelines_.GetPassthroughKey());
         }
 
         if (prevPipeKey != draw.PipeKey) {

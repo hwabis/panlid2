@@ -6,6 +6,7 @@
 #include "panlid2/resources/ResourceKeys.hh"
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace panlid2 {
@@ -20,17 +21,20 @@ class AudioStore : public IAudioStore {
     AudioStore(AudioStore&&) = delete;
     AudioStore& operator=(AudioStore&&) = delete;
 
-    [[nodiscard]] AudioGroupKey CreateGroup(AudioGroupKey parent = {}) override;
-    void SetGroupVolume(AudioGroupKey group, float volume) override;
+    [[nodiscard]] AudioGroupKey
+    CreateGroup(std::optional<AudioGroupKey> parent = std::nullopt) override;
+    void SetGroupVolume(std::optional<AudioGroupKey> group, float volume) override;
 
-    [[nodiscard]] Sample GetSample(std::string path, AudioGroupKey group = {}) override;
+    [[nodiscard]] Sample GetSample(std::string path,
+                                   std::optional<AudioGroupKey> group = std::nullopt) override;
     void PlaySample(SampleKey key, float volume) override;
 
-    [[nodiscard]] std::unique_ptr<ITrack> GetTrack(std::string path,
-                                                   AudioGroupKey group = {}) override;
+    [[nodiscard]] std::unique_ptr<ITrack>
+    GetTrack(std::string path, std::optional<AudioGroupKey> group = std::nullopt) override;
 
     // Gets the number of voices so far for this file + group (the most overlapping plays seen)
-    [[nodiscard]] size_t GetVoiceCount(const std::string& path, AudioGroupKey group = {}) const;
+    [[nodiscard]] size_t GetVoiceCount(const std::string& path,
+                                       std::optional<AudioGroupKey> group = std::nullopt) const;
 
   private:
     struct Impl;

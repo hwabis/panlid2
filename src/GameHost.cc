@@ -14,6 +14,7 @@
 #include "panlid2/graphics/Container.hh"
 #include "panlid2/graphics/DrawInfo.hh"
 #include "panlid2/graphics/SizingMode.hh"
+#include "panlid2/pipelines/IPipelineStore.hh"
 #include "panlid2/resources/DependencyContainer.hh"
 #include "panlid2/textures/ITextureStore.hh"
 #include "panlid2/textures/text/FontStore.hh"
@@ -177,8 +178,9 @@ void GameHost::Run(std::unique_ptr<Container> game) {
     setNewClockHz(monitorRefreshRate, activeFrameLimit);
 
     DependencyContainer deps;
-    ITextureStore& textureStore = renderer.GetTextures();
     // todo document this list so ppl know what's available
+    deps.Cache<IPipelineStore>(renderer.GetPipelines());
+    ITextureStore& textureStore = renderer.GetTextures();
     deps.Cache<ITextureStore>(textureStore);
     FontStore fontStore{textureStore};
     deps.Cache<FontStore>(fontStore);

@@ -5,6 +5,7 @@
 #include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -151,18 +152,12 @@ TEST_CASE("Scheduler Cancel returns false for a task that already ran", "[Schedu
     REQUIRE_FALSE(f.Sched.Cancel(key));
 }
 
-TEST_CASE("Scheduler Cancel returns false for a null key", "[Scheduler]") {
-    Scheduler scheduler;
-
-    REQUIRE_FALSE(scheduler.Cancel(ScheduledTaskKey{}));
-}
-
 TEST_CASE("Scheduler Cancel returns false for a key it never issued", "[Scheduler]") {
     Scheduler other;
-    ScheduledTaskKey foreign;
-    for (int i = 0; i < 5; ++i) {
-        foreign = other.Add([] {});
+    for (int i = 0; i < 4; ++i) {
+        other.Add([] {});
     }
+    const ScheduledTaskKey foreign = other.Add([] {});
 
     Scheduler scheduler;
     scheduler.Add([] {});
@@ -300,13 +295,13 @@ TEST_CASE("Scheduler repeated task with a zero interval runs once per Update", "
 TEST_CASE("Scheduler repeated task can cancel itself from its own callback", "[Scheduler]") {
     Fixture f;
     int runs = 0;
-    ScheduledTaskKey key;
+    std::optional<ScheduledTaskKey> key;
 
     key = f.Sched.AddRepeated(
         [&] {
             ++runs;
             if (runs == 2) {
-                f.Sched.Cancel(key);
+                f.Sched.Cancel(*key);
             }
         },
         100ms);

@@ -36,7 +36,7 @@ TextureStore::TextureStore(SDL_GPUDevice* device) : device_(device) {
         return enqueueSurface(SdlSurfaceHandle{raw});
     };
 
-    enqueueColor(0xFFFFFFFF);
+    defaultWhite_ = enqueueColor(0xFFFFFFFF);
     defaultMagenta_ = enqueueColor(0xFFFF00FF);
 
     const char* base = SDL_GetBasePath();

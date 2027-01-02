@@ -87,11 +87,8 @@ std::vector<SDL_GPUVertexAttribute> ToSdl(std::span<const VertexAttribute> attri
 } // namespace
 
 PipelineStore::PipelineStore(SDL_GPUDevice* device, SDL_GPUTextureFormat defaultColorFormat)
-    : device_(device), defaultColorFormat_(defaultColorFormat) {
-    if (Get(GetPassthroughPipeline()) != GetPassthroughKey() ||
-        Get(GetRoundedBoxPipeline()) != GetRoundedBoxKey()) {
-        throw std::logic_error("Built-in pipeline keys did not match expected indices");
-    }
+    : device_(device), defaultColorFormat_(defaultColorFormat),
+      passthroughKey_(Get(GetPassthroughPipeline())), roundedBoxKey_(Get(GetRoundedBoxPipeline())) {
 }
 
 PipelineKey PipelineStore::Get(const PipelineDescription& description) {

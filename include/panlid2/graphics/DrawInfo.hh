@@ -7,6 +7,7 @@
 #include <cstring>
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
+#include <optional>
 
 namespace panlid2 {
 
@@ -24,8 +25,8 @@ struct DrawInfo {
         glm::vec2{0.0F, 1.0F},
     };
     glm::vec4 Color{1.0F, 1.0F, 1.0F, 1.0F};
-    PipelineKey PipeKey{};
-    TextureKey TexKey{};
+    std::optional<TextureKey> TexKey;
+    std::optional<PipelineKey> CustomPipelineKey;
 
     alignas(16) std::array<std::byte, kMaxFragUniformSize> FragUniforms{};
     uint8_t FragUniformSize = 0;

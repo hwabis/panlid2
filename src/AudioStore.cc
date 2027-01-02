@@ -43,8 +43,9 @@ struct AudioStore::Impl {
     std::optional<ma_engine> Engine;
 
     // key: <full path to sample, group key>
-    std::map<std::pair<std::string, AudioGroupKey>, SampleKey> SampleCache;
-    // sample key - 1 == index
+    std::map<std::pair<std::string, std::optional<AudioGroupKey>>, std::optional<SampleKey>>
+        SampleCache;
+    // sample key == index
     std::vector<SamplePool> Samples;
     // group key == index
     std::vector<std::unique_ptr<ma_sound_group>> Groups;
@@ -71,14 +72,14 @@ struct AudioStore::Impl {
         }
     }
 
-    [[nodiscard]] ma_sound_group* FindGroup(AudioGroupKey group) const {
-        if (!group) {
+    [[nodiscard]] ma_sound_group* FindGroup(std::optional<AudioGroupKey> group) const {
+        if (!group.has_value()) {
             return nullptr;
         }
-        if (group.GetValue() > Groups.size()) {
-            throw std::out_of_range(std::format("AudioStore: unknown group {}", group.GetValue()));
+        if (group->GetValue() >= Groups.size()) {
+            throw std::out_of_range(std::format("AudioStore: unknown group {}", group->GetValue()));
         }
-        return Groups[group.GetValue() - 1].get();
+        return Groups[group->GetValue()].get();
     }
 
     bool TryInit(bool useNullBackend) {
@@ -132,7 +133,7 @@ AudioStore::AudioStore(bool silent) : impl_(std::make_unique<Impl>()) {
 
 AudioStore::~AudioStore() = default;
 
-AudioGroupKey AudioStore::CreateGroup(AudioGroupKey parent) {
+AudioGroupKey AudioStore::CreateGroup(std::optional<AudioGroupKey> parent) {
     EnsureUpdateThread();
 
     ma_sound_group* parentNode = impl_->FindGroup(parent);
@@ -143,11 +144,12 @@ AudioGroupKey AudioStore::CreateGroup(AudioGroupKey parent) {
                                              ma_result_description(result)));
     }
 
+    const AudioGroupKey key{static_cast<uint32_t>(impl_->Groups.size())};
     impl_->Groups.push_back(std::move(group));
-    return AudioGroupKey{static_cast<uint32_t>(impl_->Groups.size())};
+    return key;
 }
 
-void AudioStore::SetGroupVolume(AudioGroupKey group, float volume) {
+void AudioStore::SetGroupVolume(std::optional<AudioGroupKey> group, float volume) {
     EnsureUpdateThread();
 
     volume = std::clamp(volume, 0.0F, 1.0F);
@@ -159,7 +161,7 @@ void AudioStore::SetGroupVolume(AudioGroupKey group, float volume) {
     }
 }
 
-Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
+Sample AudioStore::GetSample(std::string path, std::optional<AudioGroupKey> group) {
     EnsureUpdateThread();
 
     ma_sound_group* node = impl_->FindGroup(group);
@@ -174,15 +176,15 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
 
     auto sound = SoundHandle::FromFile(&*impl_->Engine, fullPath, MA_SOUND_FLAG_DECODE, node);
     if (sound == nullptr) {
-        impl_->SampleCache.emplace(cacheKey, SampleKey{});
+        impl_->SampleCache.emplace(cacheKey, std::nullopt);
         return {};
     }
 
     SamplePool pool{.Group = node};
     pool.Voices.push_back(std::move(sound));
-    impl_->Samples.push_back(std::move(pool));
 
     const SampleKey sampleKey{impl_->Samples.size()};
+    impl_->Samples.push_back(std::move(pool));
     impl_->SampleCache.emplace(cacheKey, sampleKey);
     return Sample{sampleKey, this};
 }
@@ -190,11 +192,11 @@ Sample AudioStore::GetSample(std::string path, AudioGroupKey group) {
 void AudioStore::PlaySample(SampleKey key, float volume) {
     EnsureUpdateThread();
 
-    if (!key || key.GetValue() > impl_->Samples.size()) {
+    if (key.GetValue() >= impl_->Samples.size()) {
         return;
     }
 
-    SamplePool& pool = impl_->Samples[key.GetValue() - 1];
+    SamplePool& pool = impl_->Samples[key.GetValue()];
 
     SoundHandle* chosen = nullptr;
     for (auto& voice : pool.Voices) {
@@ -225,7 +227,7 @@ void AudioStore::PlaySample(SampleKey key, float volume) {
     ma_sound_start(&chosen->Sound);
 }
 
-std::unique_ptr<ITrack> AudioStore::GetTrack(std::string path, AudioGroupKey group) {
+std::unique_ptr<ITrack> AudioStore::GetTrack(std::string path, std::optional<AudioGroupKey> group) {
     EnsureUpdateThread();
 
     ma_sound_group* node = impl_->FindGroup(group);
@@ -236,16 +238,17 @@ std::unique_ptr<ITrack> AudioStore::GetTrack(std::string path, AudioGroupKey gro
     return std::make_unique<Track>(std::move(sound));
 }
 
-size_t AudioStore::GetVoiceCount(const std::string& path, AudioGroupKey group) const {
+size_t AudioStore::GetVoiceCount(const std::string& path,
+                                 std::optional<AudioGroupKey> group) const {
     EnsureUpdateThread();
 
     const auto cached = impl_->SampleCache.find(std::make_pair(path, group));
 
-    if (cached == impl_->SampleCache.end() || !cached->second) {
+    if (cached == impl_->SampleCache.end() || !cached->second.has_value()) {
         return 0;
     }
 
-    return impl_->Samples[cached->second.GetValue() - 1].Voices.size();
+    return impl_->Samples[cached->second->GetValue()].Voices.size();
 }
 
 } // namespace panlid2

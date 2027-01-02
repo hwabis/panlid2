@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstddef>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -25,11 +26,11 @@ TEST_CASE("Groups can be created, nested and set to any volume", "[AudioStore]")
     const AudioGroupKey effects = store.CreateGroup();
     const AudioGroupKey ui = store.CreateGroup(effects);
 
-    CHECK(music.GetValue() != 0);
+    CHECK(music != ui);
     CHECK(music != effects);
     CHECK(ui != effects);
 
-    store.SetGroupVolume(AudioGroupKey{}, 0.5F);
+    store.SetGroupVolume(std::nullopt, 0.5F);
     store.SetGroupVolume(music, 0.0F);
     store.SetGroupVolume(ui, 2.0F);  // clamped, not an error
     store.SetGroupVolume(ui, -1.0F); // clamped, not an error
