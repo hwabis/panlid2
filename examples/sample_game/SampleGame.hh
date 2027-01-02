@@ -1,5 +1,6 @@
 #pragma once
 
+#include "PulsingBox.hh"
 #include "panlid2/audio/IAudioStore.hh"
 #include "panlid2/graphics/Anchor.hh"
 #include "panlid2/graphics/Angle.hh"
@@ -120,6 +121,13 @@ class SampleGame : public Container {
                     auto sample = audio.GetSample("assets/audio/Alarm02.wav");
                     sample.Play();
                 };
+            });
+
+            d.Add<PulsingBox>([](PulsingBox& d) {
+                d.Anchor = Anchor::TopCenter;
+                d.Origin = Anchor::TopCenter;
+                d.Size = {200.0F, 200.0F};
+                d.Color = {0.2F, 0.8F, 1.0F, 1.0F};
             });
         });
     }

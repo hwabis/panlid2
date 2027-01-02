@@ -16,8 +16,7 @@ function(panlid_embed_shaders target)
     add_custom_command(
       OUTPUT "${HDR}"
       COMMAND ${CMAKE_COMMAND} -E make_directory "${GEN_DIR}"
-      COMMAND "${SLANGC_EXE}" "${SRC}" -target spirv -o "${SPV}" -I "${PANLID2_SHADER_INCLUDE_DIR}" -profile spirv_1_3
-      COMMAND ${CMAKE_COMMAND} -DINPUT=${SPV} -DOUTPUT=${HDR} -DVAR_NAME=${NAME}_spv
+      COMMAND "${SLANGC_EXE}" "${SRC}" -target spirv -fvk-use-entrypoint-name -o "${SPV}" -I "${PANLID2_SHADER_INCLUDE_DIR}" -profile spirv_1_3 COMMAND ${CMAKE_COMMAND} -DINPUT=${SPV} -DOUTPUT=${HDR} -DVAR_NAME=${NAME}_spv
       -P "${PANLID2_BIN_TO_HEADER_SCRIPT}"
       DEPENDS "${SRC}" ${PANLID2_SHADER_DEPS} VERBATIM
     )

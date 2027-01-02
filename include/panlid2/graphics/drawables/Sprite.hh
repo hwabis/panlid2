@@ -13,8 +13,12 @@ namespace panlid2 {
 class Sprite : public Drawable {
   public:
     Texture Tex;
+
+    // Ignored when a subclass draws with its own pipeline
     float CornerRadius = 0.0F;
+    // Ignored when a subclass draws with its own pipeline
     float BorderWidth = 0.0F;
+    // Ignored when a subclass draws with its own pipeline
     glm::vec4 BorderColor{0.0F, 0.0F, 0.0F, 0.0F};
 
   protected:
