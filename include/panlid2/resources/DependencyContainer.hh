@@ -14,22 +14,15 @@ class DependencyContainer {
 
     template <typename T> void Cache(std::type_identity_t<T>& dep) { deps_[typeid(T)] = &dep; }
 
-    template <typename T> [[nodiscard]] T* TryGet() const {
-        if (auto it = deps_.find(typeid(T)); it != deps_.end()) {
-            return static_cast<T*>(it->second);
-        }
-
-        return parent_ != nullptr ? parent_->TryGet<T>() : nullptr;
-    }
-
     template <typename T> [[nodiscard]] T& Get() const {
-        T* dep = TryGet<T>();
-
-        if (dep == nullptr) {
-            throw std::runtime_error(std::format("Missing dependency: {}", typeid(T).name()));
+        for (const DependencyContainer* current = this; current != nullptr;
+             current = current->parent_) {
+            if (auto it = current->deps_.find(typeid(T)); it != current->deps_.end()) {
+                return *static_cast<T*>(it->second);
+            }
         }
 
-        return *dep;
+        throw std::runtime_error(std::format("Missing dependency: {}", typeid(T).name()));
     }
 
   private:

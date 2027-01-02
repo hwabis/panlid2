@@ -118,7 +118,13 @@ class Probe : public Drawable {
     int* Seen = nullptr;
 
   protected:
-    void Load(const DependencyContainer& deps) override { Seen = deps.TryGet<int>(); }
+    void Load(const DependencyContainer& deps) override {
+        try {
+            Seen = &deps.Get<int>();
+        } catch (const std::runtime_error&) {
+            Seen = nullptr;
+        }
+    }
 };
 
 } // namespace

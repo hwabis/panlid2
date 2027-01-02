@@ -10,13 +10,6 @@ TEST_CASE("Get returns what was cached", "[DependencyContainer]") {
     deps.Cache<int>(value);
 
     CHECK(&deps.Get<int>() == &value);
-    CHECK(deps.TryGet<int>() == &value);
-}
-
-TEST_CASE("TryGet returns nullptr when missing", "[DependencyContainer]") {
-    DependencyContainer deps;
-
-    CHECK(deps.TryGet<int>() == nullptr);
 }
 
 TEST_CASE("Get throws when missing", "[DependencyContainer]") {
@@ -30,7 +23,7 @@ TEST_CASE("Lookup is keyed by the exact type", "[DependencyContainer]") {
     DependencyContainer deps;
     deps.Cache<int>(value);
 
-    CHECK(deps.TryGet<long>() == nullptr);
+    CHECK_THROWS_AS(deps.Get<long>(), std::runtime_error);
 }
 
 TEST_CASE("A child falls back to its parent", "[DependencyContainer]") {
@@ -39,7 +32,7 @@ TEST_CASE("A child falls back to its parent", "[DependencyContainer]") {
     parent.Cache<int>(value);
     DependencyContainer child{&parent};
 
-    CHECK(child.TryGet<int>() == &value);
+    CHECK(&child.Get<int>() == &value);
 }
 
 TEST_CASE("A child shadows its parent", "[DependencyContainer]") {
@@ -50,8 +43,8 @@ TEST_CASE("A child shadows its parent", "[DependencyContainer]") {
     DependencyContainer child{&parent};
     child.Cache<int>(childValue);
 
-    CHECK(child.TryGet<int>() == &childValue);
-    CHECK(parent.TryGet<int>() == &parentValue);
+    CHECK(&child.Get<int>() == &childValue);
+    CHECK(&parent.Get<int>() == &parentValue);
 }
 
 TEST_CASE("Caching in a child does not change the parent", "[DependencyContainer]") {
@@ -60,5 +53,5 @@ TEST_CASE("Caching in a child does not change the parent", "[DependencyContainer
     DependencyContainer child{&parent};
     child.Cache<int>(value);
 
-    CHECK(parent.TryGet<int>() == nullptr);
+    CHECK_THROWS_AS(parent.Get<int>(), std::runtime_error);
 }

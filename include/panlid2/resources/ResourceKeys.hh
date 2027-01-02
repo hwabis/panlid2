@@ -9,8 +9,9 @@ namespace panlid2 {
 
 class AudioStore;
 class PipelineStore;
-class TextureStore;
 class Scheduler;
+struct TestAccess;
+class TextureStore;
 
 template <typename Tag, typename T = size_t> class StrongKey {
   public:
@@ -20,8 +21,9 @@ template <typename Tag, typename T = size_t> class StrongKey {
   private:
     friend class AudioStore;
     friend class PipelineStore;
-    friend class TextureStore;
     friend class Scheduler;
+    friend class TextureStore;
+    friend struct TestAccess;
 
     constexpr explicit StrongKey(T key) noexcept : key_(key) {}
     T key_ = 0;
@@ -30,8 +32,8 @@ template <typename Tag, typename T = size_t> class StrongKey {
 using AudioGroupKey = StrongKey<struct AudioGroupTag, uint32_t>;
 using PipelineKey = StrongKey<struct PipelineTag>;
 using SampleKey = StrongKey<struct SampleTag>;
-using TextureKey = StrongKey<struct TextureTag>;
 using ScheduledTaskKey = StrongKey<struct ScheduledTaskTag>;
+using TextureKey = StrongKey<struct TextureTag>;
 
 } // namespace panlid2
 

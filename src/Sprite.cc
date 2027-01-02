@@ -10,9 +10,8 @@
 namespace panlid2 {
 
 void Sprite::Load(const DependencyContainer& deps) {
-    if (const auto* pipelines = deps.TryGet<IPipelineStore>()) {
-        roundedBoxKey_ = pipelines->GetRoundedBoxKey();
-    }
+    auto& pipelines = deps.Get<IPipelineStore>();
+    roundedBoxKey_ = pipelines.GetRoundedBoxKey();
 }
 
 void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
