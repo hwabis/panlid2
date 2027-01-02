@@ -4,6 +4,7 @@
 #include "panlid2/graphics/Drawable.hh"
 #include "panlid2/graphics/transforms/Transformable.hh"
 #include "panlid2/resources/DependencyContainer.hh"
+#include "panlid2/resources/ResourceKeys.hh"
 #include "panlid2/threading/ThreadSafety.hh"
 #include <concepts>
 #include <cstddef>
