@@ -29,6 +29,7 @@ class SampleGame : public Container {
                 b.Size = {50, 50};
                 b.Origin = Anchor::Center;
                 b.Color = {0, 0, 1, 1};
+                b.CornerRadius = 10;
             });
 
             d.Add<Container>([](Container& c) {
@@ -36,6 +37,9 @@ class SampleGame : public Container {
                 c.Add<Box>([](Box& b) {
                     b.Size = {100, 100};
                     b.Shear.x = 0.5;
+                    b.CornerRadius = 20;
+                    b.BorderColor = {1, 0, 0, 1};
+                    b.BorderWidth = 3;
                 });
                 c.Add<Container>([](Container& c) {
                     c.Position = glm::vec2{0, 120};
@@ -53,6 +57,14 @@ class SampleGame : public Container {
                 s.Origin = Anchor::CenterRight;
                 s.XSizing = SizingMode::Auto;
                 s.YSizing = SizingMode::Auto;
+                s.Tex = textures.Get("assets/textures/test.png");
+            });
+
+            d.Add<Sprite>([&](Sprite& s) {
+                s.Anchor = Anchor::BottomRight;
+                s.Origin = Anchor::BottomRight;
+                s.Size = {50, 50};
+                s.CornerRadius = 10;
                 s.Tex = textures.Get("assets/textures/test.png");
             });
 
