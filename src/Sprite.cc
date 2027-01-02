@@ -28,6 +28,8 @@ void Sprite::AddDrawInfo(std::vector<DrawInfo>& total, const glm::mat3& world,
         info.PipeKey = PipelineStore::GetRoundedBoxKey();
         info.SetFragUniforms(RoundedUniforms{
             .BorderColor = BorderColor,
+            .UvOrigin = info.Uv[0],
+            .UvExtent = info.Uv[2] - info.Uv[0],
             .Size = drawSize,
             .CornerRadius = CornerRadius,
             .BorderWidth = BorderWidth,

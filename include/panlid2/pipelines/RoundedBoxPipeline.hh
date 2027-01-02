@@ -6,13 +6,15 @@
 
 namespace panlid2 {
 
+// Needs to stay in sync w/ slang version of this struct
 struct RoundedUniforms {
-    glm::vec4 BorderColor{0.0F, 0.0F, 0.0F, 0.0F};
-    glm::vec2 Size{};
-    float CornerRadius = 0.0F;
-    float BorderWidth = 0.0F;
+    glm::vec4 BorderColor;
+    glm::vec2 UvOrigin; // UV of the top-left vertex
+    glm::vec2 UvExtent; // UV of the bottom-right vertex - UvOrigin
+    glm::vec2 Size;
+    float CornerRadius;
+    float BorderWidth;
 };
-static_assert(sizeof(RoundedUniforms) == 32);
 
 PipelineDescription GetRoundedBoxPipeline();
 

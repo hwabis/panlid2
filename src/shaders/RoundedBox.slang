@@ -27,6 +27,8 @@ VSOutput VertMain(VSInput input) {
 
 struct RoundedUniforms {
     float4 BorderColor;
+    float2 UvOrigin;
+    float2 UvExtent;
     float2 Size;
     float CornerRadius;
     float BorderWidth;
@@ -46,7 +48,8 @@ float SdRoundedBox(float2 p, float2 halfSize, float radius) {
 
 [shader("fragment")]
 float4 FragMain(VSOutput input) : SV_TARGET {
-    float2 p = (input.Uv - 0.5) * Params.Size;
+    float2 t = (input.Uv - Params.UvOrigin) / Params.UvExtent;
+    float2 p = (t - 0.5) * Params.Size;
     float2 halfSize = Params.Size * 0.5;
 
     float dist = SdRoundedBox(p, halfSize, Params.CornerRadius);
