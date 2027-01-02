@@ -16,8 +16,10 @@ find_package(SDL3_image REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(Stb REQUIRED)
 
+include(${PROJECT_SOURCE_DIR}/cmake/copy_assets.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/project_helpers.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/slang_shaders.cmake)
+
 enable_testing()
 
 add_subdirectory(src)
